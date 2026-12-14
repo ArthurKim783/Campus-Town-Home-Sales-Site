@@ -43,10 +43,51 @@ async function start(){
  </dl>`
  show(1, answer, summary + chart(prices,'Median sale price · USD · valid prices'))
  section('q2','Where does the mean exceed the median most?')
- const gaps=sort(city(all,a=>100*(mean(a)-med(a))/med(a)))
- for(let x of gaps){let a=all.filter(r=>r.city===x.name);x.avg=mean(a);x.mid=med(a);x.top=Math.max(...values(a,'price'))}
- const g=gaps[0]
- show(2,g.name+' has a mean of '+usd(g.avg)+', '+pct(g.v)+' above its '+usd(g.mid)+' median. The '+usd(g.top)+' sale pulls up the mean, while the median depends only on the middle observations.',chart(gaps,'Mean above median (%) · mean / median in USD · all rows',pct,'more',x=>usd(x.avg)+' / '+usd(x.mid)))
+ const gaps = sort(cities.map(name => {
+   const sales = all.filter(r => r.city === name)
+   const avg = mean(sales), mid = med(sales)
+   return {name, avg, mid, v: 100 * (avg - mid) / mid}
+ }))
+ const g = gaps[0]
+ // Remove one observation only for the explanatory comparison.
+ const comparison = all.filter(r => r.city === g.name).sort((a,b) => a.price - b.price)
+ const largest = comparison.pop().price
+ const revisedMean = mean(comparison), revisedMedian = med(comparison)
+ const revisedGap = 100 * (revisedMean - revisedMedian) / revisedMedian
+ const medianEffect = revisedMedian === g.mid ? 'leaving the median unchanged' : 'changing the median to ' + usd(revisedMedian)
+ const explanation = `${g.name} leads all ${cities.length} cities with a mean sale price of ${usd(g.avg)}, exceeding its ${usd(g.mid)} median by ${pct(g.v)}. Excluding just the ${usd(largest)} sale would reduce the mean to ${usd(revisedMean)} and narrow the gap to ${pct(revisedGap)}, while ${medianEffect}.`
+ const gapSummary = `<dl class="price-summary">
+   <div><dt>Mean sale price</dt><dd>${usd(g.avg)}</dd></div>
+   <div><dt>Median sale price</dt><dd>${usd(g.mid)}</dd></div>
+   <div><dt>Mean above median</dt><dd>+${pct(g.v)}</dd></div>
+ </dl>`
+ show(2, explanation, gapSummary + dumbbells(gaps))
+
+ function dumbbells(rows) {
+   const ceiling = Math.ceil(Math.max(...rows.map(r => Math.max(r.avg,r.mid))) / 200000) * 200000
+   const position = price => 100 * price / ceiling
+   const tickLabel = price => price >= 1000000 ? '$' + price / 1000000 + 'M' : usd(price / 1000) + (price ? 'k' : '')
+   const ticks = [0, .25, .5, .75, 1].map(f => '<span>' + tickLabel(f * ceiling) + '</span>').join('')
+   return `<figure class="dumbbells">
+     <figcaption>Sale prices by city (USD) · All ${num(all.length)} sales</figcaption>
+     <p>Lines show dollar differences. Cities are ranked by the percentage above the median.</p>
+     <div class="db-head"><span>City</span><div class="db-axis">${ticks}</div>
+       <span class="db-med">Median</span><span class="db-avg">Mean</span><span>Gap</span>
+     </div>
+     ${rows.map(r => `<div class="db-row ${r.v === rows[0].v ? 'db-best' : ''}">
+       <span>${r.name}</span>
+       <div class="db-plot" aria-hidden="true">
+         <svg width="100%" height="24">
+           <line x1="${position(r.mid)}%" x2="${position(r.avg)}%" y1="16" y2="8" stroke="currentColor" stroke-width="2"/>
+           <circle cx="${position(r.mid)}%" cy="16" r="4" stroke="var(--soft)" stroke-width="2" fill="var(--card)"/>
+           <circle cx="${position(r.avg)}%" cy="8" r="4.5" fill="var(--ink)"/>
+         </svg>
+       </div>
+       <span class="db-med">${usd(r.mid)}</span><span class="db-avg">${usd(r.avg)}</span>
+       <b>${pct(r.v)}</b>
+     </div>`).join('')}
+   </figure>`
+ }
  section('q3','Which cities change rank after screening prices?')
  const before=sort(city(all,mean)),after=sort(city(valid,mean))
  const ranks=before.map((x,i)=>({...x,from:i+1,to:after.findIndex(y=>y.name===x.name)+1}))
