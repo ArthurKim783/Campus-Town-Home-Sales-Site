@@ -463,7 +463,7 @@ async function start(){
          <b>${v??'—'}</b><i style="height:${100*v/high}%"></i>
          <span title="${name}">${name.slice(0,3)}</span>
        </div>`).join('')}</div>
-     <p class="timing-note">Teal marks the busiest ${each?'months':'month'}. Counts include all sale prices and use the closing date.</p>
+     <p class="timing-note">The highlight marks the busiest ${each?'months':'month'}. Counts include all sale prices and use the closing date.</p>
    </figure>`)
  }
  function scenarios(){
@@ -512,8 +512,6 @@ async function start(){
    </figure>`)
  }
  const defaults={place:'All cities',when:'All years',bed:'Any',base:'Any',fa:10000,fz:5000000,near:0,far:15.1}
- const distanceControl=(id,label)=>`<div>${control(id,label,null,defaults[id])}
-   <input aria-label="${label} slider" type="range" min="0" max="15.1" step="any" id="${id}Slider"></div>`
  section('explore','Explore the market',`
    <p>Compare home sales across college towns. These filters apply only to the explorer.</p>
    <div class="market-panel">
@@ -529,8 +527,12 @@ async function start(){
       <div id="priceHelp">From $10,000 to $5,000,000, inclusive.</div>
     </fieldset>
     <fieldset><legend>Distance to campus</legend>
-      ${distanceControl('near','Minimum miles')}${distanceControl('far','Maximum miles')}
-      <div id="mileHelp">From 0 to 15.1 straight-line miles, inclusive.</div>
+      ${control('near','Minimum miles',null,defaults.near)}${control('far','Maximum miles',null,defaults.far)}
+      <div id="distanceTrack">
+        ${['near','far'].map((k,i)=>`<input type="range" min="0" max="${defaults.far}" step="any" id="${k}Slider" aria-label="${i?'Maximum':'Minimum'} miles slider" aria-describedby="mileHelp">`).join('')}
+      </div>
+      <div id="mileHelp">0 to 15.1 straight-line miles. Both limits count.</div>
+      <div id="milePresets">${[1,2,5,defaults.far].map(v=>`<button type="button" value="${v}">${v===defaults.far?'Any distance':'Within '+v+(v===1?' mile':' miles')}</button>`).join('')}</div>
     </fieldset>
     <div class="market-actions"><button id="reset">Reset explorer</button><button id="share">Copy filter link</button></div>
    </div>
@@ -550,7 +552,8 @@ async function start(){
      const invalid=[lo,hi].filter(id=>!$(id).validity.valid)
      const reversed=!invalid.length && n(lo)>n(hi)
      for(const id of [lo,hi]) $(id).setAttribute('aria-invalid',String(reversed||invalid.includes(id)))
-     if(invalid.length) errors.push('Enter both '+label+' limits. '+$(help).textContent)
+     if(invalid.length && lo==='near') errors.push(invalid.some(id=>!val(id))?'Enter both distance limits.':'Distance must be between 0 and 15.1 miles.')
+     else if(invalid.length) errors.push('Enter both '+label+' limits. '+$(help).textContent)
      if(reversed) errors.push('Minimum '+label+' cannot exceed maximum '+label+'.')
    }
    const tags=$('activeFilters')
@@ -761,22 +764,77 @@ async function start(){
  $('explorebody').innerHTML=(a.length?chart(rows,'Median price · USD',usd)+'<table><thead><tr>'+Object.entries({name:'City',n:'Sales',v:'Median'}).map(([k,t])=>'<th><button data-key="'+k+'">'+t+(key===k?direction===1?' ↑':' ↓':' ↕')+'</button></th>').join('')+'</tr></thead><tbody>'+rows.map(x=>'<tr><td>'+x.name+'</td><td>'+num(x.n)+'</td><td>'+usd(x.v)+'</td></tr>').join('')+'</tbody></table>':'')
  document.querySelectorAll('[data-key]').forEach(b=>b.onclick=()=>{direction=b.dataset.key===key?-direction:1;key=b.dataset.key;explore()})
  }
- // Native step=any preserves typed decimals. Arrow keys move by one dataset increment.
- for(const id of ['nearSlider','farSlider']){
-   $(id).onkeydown=e=>{
+ const track=$('distanceTrack')
+ const presetsMiles=document.querySelectorAll('#milePresets button')
+ for(const button of presetsMiles) button.onclick=()=>{
+   $('near').value=0
+   $('far').value=button.value
+   update({target:button})
+ }
+ function setMiles(key,value){
+   const other=key==='near'?'far':'near'
+   if($(other).validity.valid){
+     value=key==='near'?Math.min(value,n(other)):Math.max(value,n(other))
+   }
+   $(key).value=clamp(value,0,defaults.far)
+   update({target:$(key)})
+ }
+ // Pick the nearest handle. When they coincide, drag direction selects the endpoint.
+ let moving=null
+ function pointerMiles(e){
+   const rect=track.getBoundingClientRect()
+   return clamp((e.clientX-rect.left-12)/(rect.width-24),0,1)*defaults.far
+ }
+ function moveHandle(e){
+   if(!track.hasPointerCapture(e.pointerId))return
+   const v=pointerMiles(e)
+   if(!moving){
+     if(Math.abs(e.clientX-startX)<2)return
+     moving=e.clientX<startX?'near':'far'
+     $(moving+'Slider').focus({preventScroll:true})
+   }
+   setMiles(moving,Math.round(v*10)/10)
+ }
+ let startX
+ track.onpointerdown=e=>{
+   if(!e.isPrimary || e.button!==0)return
+   e.preventDefault()
+   track.setPointerCapture(e.pointerId)
+   startX=e.clientX
+   const v=pointerMiles(e),lo=n('nearSlider'),hi=n('farSlider')
+   const gap=Math.abs(v-lo)*((track.clientWidth-24)/defaults.far)
+   moving=lo===hi && gap<12?null:Math.abs(v-lo)<Math.abs(v-hi)?'near':'far'
+   if(moving){
+     $(moving+'Slider').focus({preventScroll:true})
+     if(Math.abs(v-n(moving+'Slider'))*(track.clientWidth-24)>12*defaults.far) moveHandle(e)
+   }
+ }
+ track.onpointermove=moveHandle
+ for(const key of ['near','far']){
+   const slider=$(key+'Slider')
+   slider.onkeydown=e=>{
      const delta={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1}[e.key]
-     if(!delta) return
+     if(!delta)return
      e.preventDefault()
-     $(id).value=(n(id)+delta/10).toFixed(4)
-     update(e)
+     setMiles(key,Number((n(slider.id)+delta/10).toFixed(12)))
+   }
+ }
+ function syncDistance(){
+   for(const key of ['near','far']){
+     const slider=$(key+'Slider')
+     slider.value=val(key)||defaults[key]
+     slider.setAttribute('aria-valuetext',slider.value+' miles')
+     track.style.setProperty('--'+key,100*Number(slider.value)/defaults.far+'%')
+   }
+   track.classList.toggle('invalid',!$('near').validity.valid||!$('far').validity.valid||n('near')>n('far'))
+   for(const button of presetsMiles){
+     button.setAttribute('aria-pressed',String($('near').validity.valid && n('near')===0 && n('far')===Number(button.value)))
    }
  }
  function update(e){
- let id=e?.target.id||''
- for(let k of ['near','far']){
- if(id===k+'Slider')$(k).value=Math.round(n(id)*10)/10
- $(k+'Slider').value=val(k)
- }
+ const id=e?.target.id
+ if(id==='nearSlider'||id==='farSlider')return setMiles(id.slice(0,-6),n(id))
+ syncDistance()
  const q=new URLSearchParams()
  document.querySelectorAll('select,input[type=number]').forEach(el=>q.set(el.id,el.value))
  try{history.replaceState(null,'','?'+q+location.hash)}catch{}
