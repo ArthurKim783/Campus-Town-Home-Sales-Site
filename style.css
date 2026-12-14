@@ -33,7 +33,7 @@ label{display:inline-block;margin:8px 12px 8px 0;font-size:14px;max-width:100%;f
 input,select{display:block;margin-top:5px;width:180px}select{width:auto}
 .hist{display:flex;align-items:end;text-align:center;gap:1%;margin:20px 0}.hist div{width:5.3%}.hist i{height:auto}.hist em{font-style:normal;font-size:12px}
 .pair,.sliders{display:grid;grid-template-columns:1fr 1fr;gap:12px}.sliders input{width:100%;padding:0;margin-bottom:20px}
-.map{width:100%;max-height:460px}.map path{fill:var(--wash);stroke:var(--border)}circle{fill:var(--ink)}text{fill:var(--bg);font-size:17px;text-anchor:middle}g:hover circle,g.selected circle{fill:var(--accent)}line:not([stroke]){stroke:var(--ink)}
+.map{width:100%;max-height:460px}.map path{fill:var(--wash);stroke:var(--border)}.map circle{fill:var(--ink)}text{fill:var(--bg);font-size:17px;text-anchor:middle}g:hover circle,g.selected circle{fill:var(--accent)}line:not([stroke]){stroke:var(--ink)}
 #pins button{font-size:12px;padding:6px;margin:2px}
 table{border-collapse:collapse;width:100%;margin:16px 0;text-align:right}td,th{padding:8px;border-bottom:1px solid var(--border)}td:first-child,th:first-child{text-align:left}
 @media(max-width:700px){
@@ -50,3 +50,65 @@ table{border-collapse:collapse;width:100%;margin:16px 0;text-align:right}td,th{p
 #q3 .slope div div{height:30px;white-space:nowrap}
 @media(max-width:390px){.slope{font-size:2.65vw}.pair figure{padding:8px}.pair h3{font-size:20px}}
 @media(min-width:850px){#hero{padding:70px 0}section{padding:72px 0}.answer{margin-bottom:32px}}
+
+.price-summary {
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:1px;
+  background:var(--border);
+  border:1px solid var(--border);
+  border-radius:12px;
+  overflow:hidden;
+  margin:20px 0;
+}
+.price-summary div {display:flex;flex-direction:column;justify-content:space-between;background:var(--wash);padding:16px 20px}
+.price-summary dt {font-size:14px;font-weight:600}
+.price-summary dd {margin:4px 0 0;font-size:clamp(24px,3vw,34px);font-weight:700;line-height:1.2}
+.price-summary div:first-child dd {color:var(--accent)}
+@media(max-width:680px){
+  .price-summary {grid-template-columns:1fr}
+  .price-summary div {flex-direction:row;align-items:center;gap:10px;padding:12px}
+  .price-summary dd {margin:0;font-size:21px}
+}
+
+.db-row,.db-head {
+  display:grid;
+  grid-template-columns:155px 1fr 90px 90px 70px;
+  align-items:center;
+  text-align:right;
+  gap:12px;
+  padding:11px 8px;
+}
+.db-head {font-weight:700}
+.db-row {border-top:1px solid var(--border)}
+.db-row:hover,.db-best {background:var(--wash);--median-center:var(--wash)}
+.db-best {font-weight:700;color:var(--accent)}
+.db-row span:first-child,.db-head span:first-child {text-align:left}
+.db-axis {display:flex;justify-content:space-between;font-size:12px;font-weight:500}
+.db-row>b {font-size:16px}
+.db-axis,.db-plot {margin-inline:10px}
+.db-plot {color:var(--soft);background:linear-gradient(to right,var(--border) 1px,transparent 1px) 0 0/25% 100%;box-shadow:1px 0 var(--border)}
+.db-plot svg {display:block;overflow:visible}
+.db-best .db-plot {color:var(--accent)}
+.db-med:before,.db-avg:before {content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;border:2px solid var(--soft)}
+.db-avg:before {background:var(--ink);border-color:var(--ink)}
+@media(max-width:900px){
+  .db-row,.db-head {grid-template-columns:1fr 1fr;gap:5px;padding:10px 4px}
+  .db-plot,.db-axis {grid-column:1/-1;grid-row:2}
+  .db-med {text-align:left}
+  .db-row span:first-child {font-weight:700}
+  .db-row>b,.db-head>span:last-child {grid-area:1/2}
+  .db-row>span:first-child,.db-head>span:first-child {grid-area:1/1}
+}
+.db-axis {position:relative;height:20px}
+.db-axis span {position:absolute;transform:translateX(-50%)}
+.db-axis span:nth-child(2) {left:25%}
+.db-axis span:nth-child(3) {left:50%}
+.db-axis span:nth-child(4) {left:75%}
+.db-axis span:last-child {left:100%}
+@media(max-width:900px){
+  .db-axis span:first-child {transform:none}
+  .db-axis span:last-child {transform:translateX(-100%)}
+  .db-row,.db-head {grid-template-columns:3fr 2fr}
+  .db-head .db-med,.db-head .db-avg {grid-row:3}
+}
