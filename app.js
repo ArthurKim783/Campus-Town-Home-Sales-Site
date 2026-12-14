@@ -304,7 +304,27 @@ async function start(){
     <p id="coverage" role="status"></p>`)
  const yearButtons = document.querySelectorAll('.sale-years button')
  yearButtons.forEach(b=>b.onclick=()=>{ $('year').value=b.value; update() })
- section('q10','How close to campus can buyers live?',control('uni','Campus',campuses,'University of Illinois Urbana-Champaign')+control('budget','Maximum ($)',null,400000)+control('rooms','Minimum bedrooms',null,3))
+ const defaultCampus = 'University of Illinois Urbana-Champaign'
+ const minimums = Array.from({length:Math.max(...beds)+1},(_,i)=>i)
+ section('q10','How close to campus can buyers live?',
+   control('uni','Campus',campuses,defaultCampus)+
+   control('budget','Maximum budget ($)',null,400000)+
+   control('rooms','Minimum bedrooms',minimums,3)+
+   `<p id="limit10">Enter a budget from $10,000 to $5,000,000. Sales at your maximum budget count.</p>
+    <div class="budget-presets">${[200,300,400,500,750].map(k=>`<button type="button" value="${k*1000}">$${k}K</button>`).join('')}
+    <button type="button" id="reset10">Reset search</button></div>
+    <div id="error10" role="status"></div>`)
+ const budgetField = $('budget')
+ Object.assign(budgetField,{min:'10000',max:'5000000',required:true})
+ budgetField.setAttribute('aria-describedby','limit10 error10')
+ document.querySelectorAll('#q10 button').forEach(button=>button.onclick=()=>{
+   if(button.id==='reset10'){
+     $('uni').value=defaultCampus
+     $('rooms').value=3
+   }
+   budgetField.value=button.value || 400000
+   update()
+ })
  const empty='No matching sales. Try a wider selection.'
  function bedroomPrices() {
    const count = n('beds')
@@ -450,8 +470,46 @@ async function start(){
  bedroomPrices()
  contractTimes()
  monthlySales()
- let a=valid.filter(r=>r.u===val('uni')&&r.b>=n('rooms')&&r.price<=n('budget')),m=med(a,'m')
- show(10,a.length?'The median distance is '+Number(m.toFixed(3))+' miles across '+num(a.length)+' qualifying sales.':empty,a.length?'<figure><figcaption>Distance to campus (miles) · '+num(a.length)+' sales · median '+Number(m.toFixed(3))+' mi</figcaption><div class="hist">'+Array.from({length:16},(_,i)=>a.filter(r=>Math.floor(r.m)===i).length).map((v,i,b)=>'<div><em>'+v+'</em><i style="height:'+130*v/Math.max(...b)+'px"></i>'+i+'</div>').join('')+'</div>Lower edge of each one-mile interval</figure>':'')
+ campusDistance()
+ }
+ function campusDistance(){
+   const budget=budgetField.valueAsNumber, rooms=n('rooms'), campus=val('uni')
+   const invalid=!budgetField.validity.valid
+   budgetField.setAttribute('aria-invalid',String(invalid))
+   $('error10').textContent=invalid?'Enter a maximum budget between $10,000 and $5,000,000.':''
+   if(invalid){
+     $('q10body').replaceChildren()
+     return
+   }
+   const sales=valid.filter(r=>r.u===campus && r.b>=rooms && r.price<=budget)
+   const total=sales.length
+   if(!total){
+     show(10,'No sales match these criteria. Try a higher budget or fewer bedrooms.','')
+     return
+   }
+   const distance=Number(med(sales,'m').toFixed(3))
+   const nearby=sales.filter(r=>r.m<=2).length
+   const share=(100*nearby/total).toFixed(1)+'%'
+   const amount=budget.toLocaleString('en-US',{maximumFractionDigits:10})
+   const bedroomText=rooms?`at least ${rooms} bedroom${rooms===1?'':'s'}`:'no bedroom minimum'
+   const answer=`With a budget of up to $${amount} and ${bedroomText}, ${num(total)} home ${total===1?'sale':'sales'} near ${campus.startsWith('University of ')?'the ':''}${campus} met the selected criteria. The median distance to campus was ${distance} ${distance===1?'mile':'miles'}. Homes within two miles of campus accounted for ${num(nearby)} of the ${num(total)} qualifying ${total===1?'sale':'sales'} (${share}).`
+   const bins=Array(16).fill(0)
+   for(const sale of sales) bins[Math.floor(sale.m)]++
+   const peak=Math.max(...bins)
+   show(10,answer,`<dl class="price-summary">
+     <div><dt>Median distance</dt><dd>${distance} mi</dd></div>
+     <div><dt>Qualifying sales</dt><dd>${num(total)}</dd></div>
+     <div><dt>Within 2 miles</dt><dd>${share}</dd></div>
+   </dl>
+   <figure>
+     <figcaption>Home sales by distance to campus · Straight-line miles</figcaption>
+     <div class="distance-chart" style="--position:${100*distance/bins.length}%;--offset:${-100*distance/bins.length}%">
+       ${bins.map((count,i)=>`<div class="mile" style="--size:${100*count/peak}%">
+         <span>${i}–${i+1}</span><i></i><b>${num(count)}</b></div>`).join('')}
+       <div class="median-line"><strong>Median ${distance} mi</strong></div>
+     </div>
+     <p class="timing-note">Each bar includes its lower limit and excludes its upper limit. A home exactly 2 miles away falls in the 2–3 mile bar and counts toward the two-mile share.</p>
+   </figure>`)
  }
  section('explore','Explore the market',control('place','City',['All cities',...cities],'All cities')+control('when','Year',['All years',...years],'All years')+control('bed','Bedrooms',['Any',...beds],'Any')+control('base','Basement',['Any','Yes','No','Unknown'],'Any')+range('f',10000,5000000)+'<div>'+control('near','Minimum miles',null,0,'max="15.1"')+control('far','Maximum miles',null,15.1,'max="15.1"')+'</div><div class="sliders">'+['near','far'].map(k=>'<input aria-label="'+k+' distance" type="range" min="0" max="15.1" step=".1" id="'+k+'Slider">').join('')+'</div><button id="reset">Reset explorer</button> <button id="share">Copy filter link</button>')
  section('compare','Compare two cities',control('left','First city',cities,'Champaign, IL')+control('right','Second city',cities,'Urbana, IL'))

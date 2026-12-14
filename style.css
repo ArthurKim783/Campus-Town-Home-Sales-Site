@@ -242,3 +242,28 @@ table{border-collapse:collapse;width:100%;margin:16px 0;text-align:right}td,th{p
  .monthly div {height:125px}
  #q9 .price-summary dd {font-size:18px;align-self:center}
 }
+
+#q10 {--median:#126e69;--bin:#9baeb1}
+.dark #q10 {--median:#7edace;--bin:#81999e}
+#q10 select {max-width:100%}
+#q10 .price-summary div:first-child dd {color:var(--median)}
+#limit10 {font-size:14px;margin:6px 0}
+#error10 {color:var(--accent)}
+#budget[aria-invalid=true] {border-color:var(--accent)}
+.distance-chart {position:relative;display:flex;height:200px;margin:84px 0 48px;font-size:13px;border-bottom:1px solid var(--border)}
+.mile {position:relative;display:flex;flex:1;flex-direction:column-reverse;align-items:center}
+.mile span {position:absolute;top:104%;white-space:nowrap}
+.mile i {height:var(--size);width:96%;background:var(--bin);flex:none}
+.mile b {position:relative;z-index:1;background:var(--card);padding:0 2px}
+.median-line {position:absolute;left:var(--position);top:-38px;bottom:0;border-left:3px dashed var(--median)}
+.median-line strong {position:absolute;top:-26px;left:-3px;white-space:nowrap;background:var(--median);color:var(--card);border-radius:4px;padding:3px 8px;transform:translateX(var(--offset))}
+@media(max-width:900px){
+ .distance-chart {display:block;height:auto;margin:18px 46px 20px 48px;border:0}
+ .mile {height:29px;flex-direction:row}
+ .mile span {right:calc(100% + 6px);top:4px}
+ .mile i {height:94%;width:var(--size)}
+ .median-line {top:var(--position);left:0;right:0;bottom:auto;border:0;border-top:3px dashed var(--median)}
+ .median-line strong {display:none}
+ #q10 figure:has(.distance-chart) figcaption:after {content:" · Dashed line shows median";color:var(--median)}
+ #q10 .price-summary dd {font-size:18px}
+}
