@@ -77,7 +77,7 @@ async function start(){
        <div class="db-plot" aria-hidden="true">
          <svg width="100%" height="24">
            <line x1="0%" x2="${100 * r.v / ceiling}%" y1="12" y2="12" stroke="currentColor" stroke-width="2"/>
-           <circle cx="0%" cy="12" r="4" stroke="var(--soft)" stroke-width="2" fill="var(--card)"/>
+           <circle cx="0%" cy="12" r="4" stroke="var(--soft)" stroke-width="2" fill="var(--median-center, var(--card))"/>
            <circle cx="${100 * r.v / ceiling}%" cy="12" r="4.5" fill="var(--ink)"/>
          </svg>
        </div>
