@@ -64,13 +64,11 @@ async function start(){
  show(2, explanation, gapSummary + dumbbells(gaps))
 
  function dumbbells(rows) {
-   const ceiling = Math.ceil(Math.max(...rows.map(r => Math.max(r.avg,r.mid))) / 200000) * 200000
-   const position = price => 100 * price / ceiling
-   const tickLabel = price => price >= 1000000 ? '$' + price / 1000000 + 'M' : usd(price / 1000) + (price ? 'k' : '')
-   const ticks = [0, .25, .5, .75, 1].map(f => '<span>' + tickLabel(f * ceiling) + '</span>').join('')
+   const ceiling = Math.ceil(Math.max(...rows.map(r => r.v)) / 10) * 10
+   const ticks = [0, .25, .5, .75, 1].map(f => '<span>' + f * ceiling + '%</span>').join('')
    return `<figure class="dumbbells">
-     <figcaption>Sale prices by city (USD) · All ${num(all.length)} sales</figcaption>
-     <p>Lines show dollar differences. Cities are ranked by the percentage above the median.</p>
+     <figcaption>Mean sale price above median by city · All ${num(all.length)} sales</figcaption>
+     <p>Each open circle marks the city’s median at 0%. The filled circle shows how far its mean rises above that baseline.</p>
      <div class="db-head"><span>City</span><div class="db-axis">${ticks}</div>
        <span class="db-med">Median</span><span class="db-avg">Mean</span><span>Gap</span>
      </div>
@@ -78,9 +76,9 @@ async function start(){
        <span>${r.name}</span>
        <div class="db-plot" aria-hidden="true">
          <svg width="100%" height="24">
-           <line x1="${position(r.mid)}%" x2="${position(r.avg)}%" y1="16" y2="8" stroke="currentColor" stroke-width="2"/>
-           <circle cx="${position(r.mid)}%" cy="16" r="4" stroke="var(--soft)" stroke-width="2" fill="var(--card)"/>
-           <circle cx="${position(r.avg)}%" cy="8" r="4.5" fill="var(--ink)"/>
+           <line x1="0%" x2="${100 * r.v / ceiling}%" y1="12" y2="12" stroke="currentColor" stroke-width="2"/>
+           <circle cx="0%" cy="12" r="4" stroke="var(--soft)" stroke-width="2" fill="var(--card)"/>
+           <circle cx="${100 * r.v / ceiling}%" cy="12" r="4.5" fill="var(--ink)"/>
          </svg>
        </div>
        <span class="db-med">${usd(r.mid)}</span><span class="db-avg">${usd(r.avg)}</span>
