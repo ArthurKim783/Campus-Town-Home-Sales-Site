@@ -158,3 +158,24 @@ table{border-collapse:collapse;width:100%;margin:16px 0;text-align:right}td,th{p
   .annual-row>span:nth-child(2):before {content:"2024  "}
   .annual-row>span:nth-child(3):before {content:"2025  "}
 }
+
+#q5 {--fast:#126e69;--neutral:#849298}
+.dark #q5 {--fast:#7edace;--neutral:#9caeb4}
+#q5 .price-summary div:first-child dd,.timing-row.fastest {color:var(--fast);--bar:var(--fast)}
+#q5 .price-summary div:nth-child(2) dd,.timing-row.slowest {color:var(--accent);--bar:var(--accent)}
+.timing-grid {display:grid;grid-template-columns:34% 1fr 78px;align-items:center;gap:20px;padding:10px 0}
+.timing-grid>:last-child {text-align:right;white-space:nowrap}
+.timing-head {font-weight:700}
+.timing-scale {display:flex;justify-content:space-between;font-size:12px}
+.timing-scale span {width:0;display:flex;justify-content:center}
+.timing-row,.timing-note {border-top:1px solid var(--border)}
+.timing-count {font-size:13px;color:var(--ink)}
+.timing-track {background:var(--wash);border-radius:3px}
+.timing-track div {height:13px;border-radius:3px;background:var(--bar,var(--neutral))}
+.timing-note {padding-top:14px;margin:0;font-size:13px}
+@media(max-width:720px){
+  .timing-grid {grid-template-columns:1fr 75px;gap:8px}
+  .timing-head>span:first-child {display:none}
+  .timing-row>div:first-child {grid-column:1/-1}
+  .timing-scale,.timing-track {margin-inline:7px}
+}

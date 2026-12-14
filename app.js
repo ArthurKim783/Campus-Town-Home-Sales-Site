@@ -186,7 +186,40 @@ async function start(){
  let low=[...a].reverse()
  show(i,hi+' — '+winners(a)+' at '+fmt(a[0].v)+'. '+lo+' — '+winners(low)+' at '+fmt(low[0].v)+'.',chart(a,title.replace('?','')+' · '+(i===5?'median days':'tax as % of sales'),fmt,'',null,winners(a)+' and '+winners(low)))
  }
- extremes(5,'Which campuses are slowest and fastest to contract?',camp(valid,a=>med(a,'dom')),days,'Slowest','Fastest')
+ section('q5','Which campuses are fastest and slowest to contract?')
+ // Keep documented same-day contracts and exclude missing dates before counting.
+ const complete = valid.filter(r => r.dom != null)
+ const timing = sort(camp(complete, sales => med(sales,'dom')), 1)
+ const fastest = timing[0].v, slowest = timing.at(-1).v
+ const fastAreas = timing.filter(x => x.v === fastest)
+ const slowAreas = timing.filter(x => x.v === slowest)
+ const shortNames = rows => new Intl.ListFormat('en-GB').format(
+   rows.map(x => campusLabel(x.name).replace(/^University of /, '')))
+ const multiple = slowest / fastest
+ const timeComparison = multiple < 4 && multiple >= 3.8 ? 'nearly four' : multiple.toFixed(1)
+ const timingAnswer = `Across ${num(complete.length)} qualifying sales with complete listing and contract dates, ${shortNames(fastAreas)} tied for the fastest median time to contract at ${days(fastest)}. ${shortNames(slowAreas)} recorded the slowest median at ${days(slowest)}, ${timeComparison} times as long as the fastest markets.`
+ const axisEnd = Math.ceil(slowest / 5) * 5
+ show(5, timingAnswer, `<dl class="price-summary">
+   <div><dt>Fastest median · ${fastAreas.length} areas</dt><dd>${days(fastest)}</dd></div>
+   <div><dt>Slowest median · ${shortNames(slowAreas)}</dt><dd>${days(slowest)}</dd></div>
+   <div><dt>Difference</dt><dd>${days(slowest-fastest)}</dd></div>
+ </dl>
+ <figure>
+   <figcaption>Median days from listing to contract by campus area</figcaption>
+   <div class="timing-grid timing-head"><span>Campus area</span>
+     <div class="timing-scale">${Array.from({length:axisEnd/5+1},(_,i)=>`<span>${i*5}</span>`).join('')}</div>
+     <span>Days</span>
+   </div>
+   ${timing.map(x => {
+     const label = x.v === fastest ? 'Fastest' : x.v === slowest ? 'Slowest' : ''
+     return `<div class="timing-grid timing-row ${label.toLowerCase()}">
+       <div><b>${x.name}</b><div class="timing-count">${num(x.n)} sales${label ? ' · '+label : ''}</div></div>
+       <div class="timing-track" aria-hidden="true"><div style="width:${100*x.v/axisEnd}%"></div></div>
+       <b>${days(x.v)}</b>
+     </div>`
+   }).join('')}
+   <p class="timing-note">Sales missing either date are excluded. Same-day contracts count as zero days.</p>
+ </figure>`)
  extremes(6,'Where is the annual property tax burden highest and lowest?',camp(valid.filter(r=>r.tax>0&&r.tax<r.price*.1),a=>100*sum(values(a,'tax'))/sum(values(a,'price'))),pct,'Highest','Lowest')
  const params=new URLSearchParams(location.search)
  function control(id,label,options,initial,attrs=''){
@@ -249,7 +282,7 @@ async function start(){
  $('reset').onclick=()=>{Object.entries({place:'All cities',when:'All years',bed:'Any',base:'Any',fa:10000,fz:5000000,near:0,far:15.1}).forEach(([k,v])=>$(k).value=v);update()}
  $('share').onclick=async()=>{try{await navigator.clipboard.writeText(location.href);$('share').textContent='Copied';setTimeout(()=>$('share').textContent='Copy filter link',1800)}catch{prompt('Copy this link',location.href)}}
  update()
- const complete=valid.filter(r=>r.dom!=null),real=med(complete,'dom'),wrong=median(valid.map(r=>r.dom??0))
+ const real=med(complete,'dom'),wrong=median(valid.map(r=>r.dom??0))
  section('insights','What a missing date costs')
  $('insightsbody').innerHTML=`<h3>P1 · Data quality</h3>
  <p>How long should a seller expect to wait for an offer that goes under contract? A small decision about blank dates changes the answer by ${real-wrong} days. Of the ${num(valid.length)} sales inside the price range, ${num(complete.length)} have both dates needed to measure the wait. If every other sale gets a zero, the median drops from ${real} days to ${wrong}. That would give a seller a much more optimistic timeline.</p>
