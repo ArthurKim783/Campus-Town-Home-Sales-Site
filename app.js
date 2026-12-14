@@ -68,7 +68,7 @@ async function start(){
  for(let i of [7,8]){
  let a=i===7?valid.filter(r=>r.b===n('beds')):valid.filter(r=>r.price>=n('pa')&&r.price<=n('pz')&&r.dom!=null)
  let rows=sort(city(a,b=>med(b,i===7?'price':'dom')),1),fmt=i===7?usd:days
- show(i,a.length?(i===7?'Lowest median price':'Fastest median time to contract')+' at '+fmt(rows[0].v)+' — '+rows.filter(x=>x.v===rows[0].v).map(x=>x.name+' ('+num(x.n)+' sales)').join(', ')+'.':empty,chart(rows,(i===7?'Median price (USD)':'Median time to contract (days)')+' · sales used',fmt,'more',x=>num(x.n)+' sales'))
+ show(i,a.length?(i===7?'Lowest median price':'Fastest median time to contract')+' at '+fmt(rows[0].v)+' — '+rows.filter(x=>x.v===rows[0].v).map(x=>x.name+' ('+num(x.n)+(x.n===1?' sale)':' sales)')).join(', ')+'.':empty,chart(rows,(i===7?'Median price (USD)':'Median time to contract (days)')+' · sales used',fmt,'more',x=>num(x.n)+(x.n===1?' sale':' sales')))
  }
  const months='January February March April May June July August September October November December'.split(' ')
  const counts=months.map((name,i)=>({name,v:all.filter(r=>r.city===val('town')&&r.y===val('year')&&r.month===i+1).length}))
