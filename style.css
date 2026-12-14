@@ -43,7 +43,13 @@ table{border-collapse:collapse;width:100%;margin:16px 0;text-align:right}td,th{p
 }
 #insights p,#methods p{line-height:1.8}
 #insights table{max-width:720px;background:var(--card);margin:24px 0}
-#insights tr:last-child{color:var(--accent);font-weight:700}
+#insights caption{text-align:left;padding-bottom:10px;font-weight:700}
+#insights thead{background:var(--wash)}
+#insights tbody th{font-weight:inherit}
+#insights td{white-space:nowrap;font-variant-numeric:tabular-nums}
+#insights tbody tr:last-child{color:#126e69;background:var(--wash);font-weight:700;box-shadow:inset 3px 0 currentColor}
+.dark #insights tbody tr:last-child{color:#7edace}
+#insights th:first-child{padding-left:12px}
 #insights h3{margin-top:38px}
 @media(max-width:390px){.pair figure{padding:8px}.pair h3{font-size:20px}}
 @media(min-width:850px){#hero{padding:70px 0}section{padding:72px 0}.answer{margin-bottom:32px}}
