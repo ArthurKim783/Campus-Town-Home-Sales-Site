@@ -113,3 +113,10 @@ async function start(){
  update()
 }
 start().catch(console.error)
+function theme(dark){
+ document.body.classList.toggle('dark',dark)
+ $('theme').textContent=dark?'Light mode':'Dark mode'
+ try{localStorage.dark=dark}catch{}
+}
+$('theme').onclick=()=>theme(!document.body.classList.contains('dark'))
+try{theme(localStorage.dark==='true')}catch{}

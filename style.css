@@ -1,0 +1,44 @@
+@font-face{font-family:DM;src:url(sans.ttf)}
+*{box-sizing:border-box}
+body{--bg:#f7f5ee;--card:#fffefa;--ink:#142f39;--soft:#538185;--accent:#b8421f;--border:#d8e0dc;--wash:#edf1ec;margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 DM,sans-serif}
+body.dark{color-scheme:dark;--bg:#10252d;--ink:#faf5ea;--card:#193640;--wash:#26444e;--border:#375660;--accent:#ff9972;--soft:#87bdbe}
+nav,main{width:min(1080px,92%);margin:auto}
+header{border-bottom:1px solid var(--border)}
+nav{display:flex;align-items:center;flex-wrap:wrap;gap:10px 22px;padding:16px 0;font-size:14px}
+strong{margin-right:auto;font-size:21px}
+a{color:inherit}nav a{text-decoration:none}a:hover{color:var(--accent)}
+button,input,select{font:inherit;color:inherit;border:1px solid var(--border);background:var(--card);padding:9px 13px;border-radius:7px;max-width:100%;accent-color:var(--accent)}
+button,select,input[type=range],g{cursor:pointer}
+button:hover,.selected{background:var(--ink);color:var(--bg)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#hero,section{padding:56px 0;border-bottom:1px solid var(--border)}
+#hero{position:relative}#hero svg{position:absolute;width:45%;right:0;bottom:17%}
+small{color:var(--accent);font-weight:800;letter-spacing:2px}
+h1,h2,h3{font:normal clamp(32px,4vw,52px)/1.08 Georgia,serif;letter-spacing:-.045em;margin:12px 0 23px;text-wrap:balance}
+h1{font-size:clamp(51px,7.6vw,99px);line-height:.96}
+h3{font-size:30px;margin:25px 0 12px}
+p{max-width:74ch}#intro{width:49%;font-size:18px}
+.answer{border-left:3px solid var(--accent);padding-left:16px;font-size:19px}
+figure{margin:24px 0 0;padding:clamp(12px,3vw,34px);background:var(--card);border:1px solid var(--border);border-radius:14px;font-size:14px;font-variant-numeric:tabular-nums}
+figcaption{font-weight:700;border-bottom:1px solid var(--border);padding-bottom:14px;margin-bottom:14px}
+.row{display:grid;grid-template-columns:28% 1fr 90px;gap:12px;align-items:center;padding:7px 0}
+.row:hover,tr:hover{background:var(--wash)}
+.more{grid-template-columns:22% 1fr 85px 175px}
+b,.more span:last-child{text-align:right}
+.track{background:var(--wash)}i{display:block;background:var(--soft);height:12px;border-radius:2px}
+.hot{color:var(--accent);font-weight:700}.hot i{background:var(--accent)}
+.dot i{height:3px;position:relative}.dot i:after{content:'';position:absolute;right:-4px;top:-4px;width:11px;height:11px;border-radius:50%;background:inherit}
+.slope{display:grid;grid-template-columns:auto 1fr auto;line-height:30px}.slope svg{width:100%;height:540px}
+label{display:inline-block;margin:8px 12px 8px 0;font-size:14px;max-width:100%;font-weight:600}
+input,select{display:block;margin-top:5px;width:180px}select{width:auto}
+.hist{display:flex;align-items:end;text-align:center;gap:1%;margin:20px 0}.hist div{width:5.3%}.hist i{height:auto}.hist em{font-style:normal;font-size:12px}
+.pair,.sliders{display:grid;grid-template-columns:1fr 1fr;gap:12px}.sliders input{width:100%;padding:0;margin-bottom:20px}
+.map{width:100%;max-height:460px}.map path{fill:var(--wash);stroke:var(--border)}circle{fill:var(--ink)}text{fill:var(--bg);font-size:17px;text-anchor:middle}g:hover circle,g.selected circle{fill:var(--accent)}line:not([stroke]){stroke:var(--ink)}
+#pins button{font-size:12px;padding:6px;margin:2px}
+table{border-collapse:collapse;width:100%;margin:16px 0;text-align:right}td,th{padding:8px;border-bottom:1px solid var(--border)}td:first-child,th:first-child{text-align:left}
+@media(max-width:700px){
+ nav{gap:10px;font-size:12px;justify-content:space-between}nav strong{width:60%}#theme{order:-1}strong{order:-2}
+ #hero,section{padding:32px 0}#intro{width:100%}#hero svg{position:static;width:100%;max-height:185px}
+ .row,.more{grid-template-columns:1fr auto;gap:5px;font-size:13px}.track{grid-column:1/-1;grid-row:2}.more span:last-child{grid-column:1/-1}i{height:8px}
+ .slope{font-size:clamp(9px,2.8vw,13px)}.hist em{writing-mode:vertical-rl}.pair h3{font-size:22px}td,th,th button{font-size:12px;padding:5px}label,input,select{width:100%}
+}
