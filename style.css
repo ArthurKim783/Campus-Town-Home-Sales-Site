@@ -50,3 +50,23 @@ table{border-collapse:collapse;width:100%;margin:16px 0;text-align:right}td,th{p
 #q3 .slope div div{height:30px;white-space:nowrap}
 @media(max-width:390px){.slope{font-size:2.65vw}.pair figure{padding:8px}.pair h3{font-size:20px}}
 @media(min-width:850px){#hero{padding:70px 0}section{padding:72px 0}.answer{margin-bottom:32px}}
+
+.price-summary {
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:1px;
+  background:var(--border);
+  border:1px solid var(--border);
+  border-radius:12px;
+  overflow:hidden;
+  margin:20px 0;
+}
+.price-summary div {display:flex;flex-direction:column;justify-content:space-between;background:var(--wash);padding:16px 20px}
+.price-summary dt {font-size:14px;font-weight:600}
+.price-summary dd {margin:4px 0 0;font-size:clamp(24px,3vw,34px);font-weight:700;line-height:1.2}
+.price-summary div:first-child dd {color:var(--accent)}
+@media(max-width:680px){
+  .price-summary {grid-template-columns:1fr}
+  .price-summary div {flex-direction:row;align-items:center;gap:10px;padding:12px}
+  .price-summary dd {margin:0;font-size:21px}
+}

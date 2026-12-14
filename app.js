@@ -28,7 +28,20 @@ async function start(){
  const city=(a,f)=>groups(cities,a,'city',f),camp=(a,f)=>groups(campuses,a,'u',f)
  section('q1','Where is the typical sale most expensive?')
  const prices=sort(city(valid,a=>med(a)))
- show(1,winners(prices)+' leads with a median of '+usd(prices[0].v)+'.',chart(prices,'Median sale price · USD · valid prices'))
+ const [leader, runnerUp] = prices
+ const gap = ((leader.v - runnerUp.v) / runnerUp.v * 100).toFixed(1) + '%'
+ const tied = leader.v === runnerUp.v
+ const answer = tied
+   ? winners(prices) + ' share the highest median sale price of ' + usd(leader.v) + '.'
+   : leader.name + ' leads all ' + prices.length + ' cities with a median sale price of ' +
+     usd(leader.v) + ' across ' + num(leader.n) + ' qualifying sales. Its median is approximately ' +
+     gap + ' higher than that of ' + runnerUp.name + ', the second-highest market.'
+ const summary = tied ? '' : `<dl class="price-summary">
+   <div><dt>Highest median</dt><dd>${usd(leader.v)}</dd></div>
+   <div><dt>Qualifying sales in ${leader.name}</dt><dd>${num(leader.n)}</dd></div>
+   <div><dt>Above second place</dt><dd>+${gap}</dd></div>
+ </dl>`
+ show(1, answer, summary + chart(prices,'Median sale price · USD · valid prices'))
  section('q2','Where does the mean exceed the median most?')
  const gaps=sort(city(all,a=>100*(mean(a)-med(a))/med(a)))
  for(let x of gaps){let a=all.filter(r=>r.city===x.name);x.avg=mean(a);x.mid=med(a);x.top=Math.max(...values(a,'price'))}
