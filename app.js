@@ -180,12 +180,6 @@ async function start(){
      <b>${signedPct(x.v)}</b>
    </div>`).join('')}
  </figure>`)
- function extremes(i,title,a,fmt,hi,lo){
- section('q'+i,title)
- sort(a)
- let low=[...a].reverse()
- show(i,hi+' — '+winners(a)+' at '+fmt(a[0].v)+'. '+lo+' — '+winners(low)+' at '+fmt(low[0].v)+'.',chart(a,title.replace('?','')+' · '+(i===5?'median days':'tax as % of sales'),fmt,'',null,winners(a)+' and '+winners(low)))
- }
  section('q5','Which campuses are fastest and slowest to contract?')
  // Keep documented same-day contracts and exclude missing dates before counting.
  const complete = valid.filter(r => r.dom != null)
@@ -220,7 +214,50 @@ async function start(){
    }).join('')}
    <p class="timing-note">Sales missing either date are excluded. Same-day contracts count as zero days.</p>
  </figure>`)
- extremes(6,'Where is the annual property tax burden highest and lowest?',camp(valid.filter(r=>r.tax>0&&r.tax<r.price*.1),a=>100*sum(values(a,'tax'))/sum(values(a,'price'))),pct,'Highest','Lowest')
+ section('q6','Where is the annual property tax burden highest and lowest?')
+ // Both totals must come from the same qualifying sales.
+ const taxable = valid.filter(r => r.tax > 0 && r.tax * 10 < r.price)
+ const burdens = sort(campuses.map(name => {
+   const sales = taxable.filter(r => r.u === name)
+   const taxes = sum(values(sales,'tax'))
+   const prices = sum(values(sales,'price'))
+   return {name, n:sales.length, taxes, prices, v:100 * taxes / prices}
+ }))
+ const highTax = burdens[0], lowTax = burdens.at(-1)
+ const examplePrice = 300000
+ const exampleTax = area => usd(examplePrice * area.taxes / area.prices)
+ const taxName = area => campusLabel(area.name).replace(/ University$/, '')
+ const taxAnswer = `Across ${num(taxable.length)} qualifying sales, ${taxName(highTax)} recorded the highest annual property tax burden at ${pct(highTax.v)}, compared with ${taxName(lowTax)}’s lowest burden of ${pct(lowTax.v)}. Applied to a hypothetical ${usd(examplePrice)} home, these aggregate rates represent approximately ${exampleTax(highTax)} and ${exampleTax(lowTax)} in annual property taxes, respectively.`
+ const taxMax = Math.ceil(highTax.v)
+ show(6, taxAnswer, `<dl class="price-summary">
+   <div><dt>Highest burden · ${taxName(highTax)}</dt><dd>${pct(highTax.v)}</dd></div>
+   <div><dt>Lowest burden · ${taxName(lowTax)}</dt><dd>${pct(lowTax.v)}</dd></div>
+   <div><dt>Difference in percentage points</dt><dd>${(highTax.v-lowTax.v).toFixed(2)}</dd></div>
+ </dl>
+ <figure>
+   <figcaption>Annual property taxes as a percentage of total sale prices</figcaption>
+   <div class="timing-grid timing-head"><span>Campus area</span>
+     <div class="timing-scale">${[0,.25,.5,.75,1].map(f=>`<span>${taxMax*f}%</span>`).join('')}</div>
+     <span>Burden</span>
+   </div>
+   ${burdens.map(x => {
+     const label = x.v === highTax.v ? 'Highest' : x.v === lowTax.v ? 'Lowest' : ''
+     return `<div class="timing-grid timing-row ${label.toLowerCase()}">
+       <div><b>${x.name}</b><div class="timing-count">${num(x.n)} sales${label ? ' · '+label : ''}</div></div>
+       <div class="timing-track" aria-hidden="true"><div style="width:${100*x.v/taxMax}%"></div></div>
+       <b>${pct(x.v)}</b>
+     </div>`
+   }).join('')}
+   <details class="tax-details">
+     <summary>View calculation details</summary>
+     <p>For each campus area, divide total annual property taxes by total sale prices and multiply by 100. Both totals include only sales from $10,000 through $5,000,000 with recorded annual taxes above zero and below 10% of the sale price.</p>
+     <p>The ${usd(examplePrice)} example uses unrounded rates. An individual home’s tax bill may differ.</p>
+     <table aria-label="Property tax calculations by campus area">
+       <thead><tr><th scope="col">Campus area</th><th scope="col">Qualifying sales</th><th scope="col">Annual taxes</th><th scope="col">Total sale prices</th><th scope="col">Burden</th></tr></thead>
+       <tbody>${burdens.map(x => `<tr><th scope="row">${x.name}</th><td data-label="Qualifying sales">${num(x.n)}</td><td data-label="Annual taxes">${usd(x.taxes)}</td><td data-label="Total sale prices">${usd(x.prices)}</td><td data-label="Burden">${pct(x.v)}</td></tr>`).join('')}</tbody>
+     </table>
+   </details>
+ </figure>`)
  const params=new URLSearchParams(location.search)
  function control(id,label,options,initial,attrs=''){
  let value=params.get(id)??String(initial)
