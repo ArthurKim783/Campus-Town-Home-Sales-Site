@@ -463,7 +463,7 @@ async function start(){
          <b>${v??'—'}</b><i style="height:${100*v/high}%"></i>
          <span title="${name}">${name.slice(0,3)}</span>
        </div>`).join('')}</div>
-     <p class="timing-note">Teal marks the busiest ${each?'months':'month'}. Counts include all sale prices and use the closing date.</p>
+     <p class="timing-note">The highlight marks the busiest ${each?'months':'month'}. Counts include all sale prices and use the closing date.</p>
    </figure>`)
  }
  function scenarios(){
