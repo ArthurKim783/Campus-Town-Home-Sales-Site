@@ -68,7 +68,7 @@ async function start(){
  for(let i of [7,8]){
  let a=i===7?valid.filter(r=>r.b===n('beds')):valid.filter(r=>r.price>=n('pa')&&r.price<=n('pz')&&r.dom!=null)
  let rows=sort(city(a,b=>med(b,i===7?'price':'dom')),1),fmt=i===7?usd:days
- show(i,a.length?winners(rows)+' '+(i===7?'has the lowest median price':'is fastest to contract')+' at '+fmt(rows[0].v)+'. '+rows.filter(x=>x.v===rows[0].v).map(x=>x.name+' ('+num(x.n)+' sales)').join(', ')+'.':empty,chart(rows,(i===7?'Median price (USD)':'Median time to contract (days)')+' · sales used',fmt,'more',x=>num(x.n)+' sales'))
+ show(i,a.length?(i===7?'Lowest median price':'Fastest median time to contract')+' at '+fmt(rows[0].v)+' — '+rows.filter(x=>x.v===rows[0].v).map(x=>x.name+' ('+num(x.n)+' sales)').join(', ')+'.':empty,chart(rows,(i===7?'Median price (USD)':'Median time to contract (days)')+' · sales used',fmt,'more',x=>num(x.n)+' sales'))
  }
  const months='January February March April May June July August September October November December'.split(' ')
  const counts=months.map((name,i)=>({name,v:all.filter(r=>r.city===val('town')&&r.y===val('year')&&r.month===i+1).length}))
@@ -111,8 +111,19 @@ async function start(){
  $('reset').onclick=()=>{Object.entries({place:'All cities',when:'All years',bed:'Any',base:'Any',fa:10000,fz:5000000,near:0,far:15.1}).forEach(([k,v])=>$(k).value=v);update()}
  $('share').onclick=async()=>{try{await navigator.clipboard.writeText(location.href);$('share').textContent='Copied';setTimeout(()=>$('share').textContent='Copy filter link',1800)}catch{prompt('Copy this link',location.href)}}
  update()
+ const complete=valid.filter(r=>r.dom!=null),real=med(complete,'dom'),wrong=median(valid.map(r=>r.dom??0))
+ section('insights','What a missing date costs')
+ $('insightsbody').innerHTML=`<h3>P1 · Data quality</h3>
+ <p>How long should a seller expect to wait for an offer that goes under contract? A small decision about blank dates changes the answer by ${real-wrong} days. Of the ${num(valid.length)} sales inside the price range, ${num(complete.length)} have both dates needed to measure the wait. If every other sale gets a zero, the median drops from ${real} days to ${wrong}. That would give a seller a much more optimistic timeline.</p>
+ <table><thead><tr><th>Missing dates</th><th>Sales used</th><th>Median</th></tr></thead><tbody><tr><td>Fill with zero</td><td>${num(valid.length)}</td><td>${wrong} days</td></tr><tr><td>Exclude from timing</td><td>${num(complete.length)}</td><td>${real} days</td></tr></tbody></table>
+ <p>I kept genuine same-day contracts because both dates document what happened. A missing listing date tells a different story. A builder may have sold a house directly, leaving no public listing to start the clock. The data description sheet reports that recently built homes are more common among sales without a listing date. Excluding incomplete records therefore changes the mix of homes we measure. The resulting median describes sales with a recorded listing and contract. I would use it to plan a listed sale and be cautious about applying it to a new development sold directly by a builder.</p>
+ <h3>P2 · Working with a coding agent</h3>
+ <p>For this project, my preference is to use an agent for the interactive report and SQL for checking the answers. The most useful part of the agent workflow was connecting each question to the controls that change its answer. When a buyer changes the budget, the distance chart, median and sale count all need to reflect the same homes. In a notebook I could change a variable and rerun a cell, but a reader would need a way to do that independently.</p>
+ <p>For checking a result, I prefer the smaller steps of a notebook. The fastest campus question illustrates why. A query that sorts the campus medians makes the four-way tie easy to see. A page that simply displayed the first row could show a correct time and still leave out three campuses. The separate SQLite check also made it possible to compare the browser results against a different implementation of the date calculation. That combination gives me a way to check the arithmetic and a way to let someone else explore it.</p>`
+ section('methods','Data and methods')
+ $('methodsbody').innerHTML=`<p>Each listing ID counts once, including sales sharing an address. City includes state. Campus area follows the university field. Map points use median sale coordinates by city, offset where labels overlap. State boundaries come from PublicaMundi’s US states GeoJSON.</p><p>Prices include $10,000 through $5,000,000. Q2 and the first Q3 ranking use all prices. Q9 includes every price with a sale date. Calendar periods use closing dates. The first and last years may have partial coverage. Q4 measures change relative to the 2024 median.</p><p>Days on market run from listing to contract. Missing dates exclude a sale from that metric only. Q6 divides total annual tax by total price for sales with tax strictly between zero and 10% of price. Missing basement information stays unknown. A dash means no eligible observations. Rankings use unrounded values. Filters include both endpoints.</p><p>College-town home sales dataset, version 1.0 (2026). University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Collected March 2026. <a href="https://github.com/uidfc-business-emerging-technologies/campustown-home-sales-starter/blob/main/docs/data_description_sheet.md">Read the data description sheet</a>.</p>`
 }
-start().catch(console.error)
+start().catch(e=>{$('intro').textContent='Unable to load sales. Refresh in a current browser.';console.error(e)})
 function theme(dark){
  document.body.classList.toggle('dark',dark)
  $('theme').textContent=dark?'Light mode':'Dark mode'
