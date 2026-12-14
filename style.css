@@ -195,3 +195,16 @@ table{border-collapse:collapse;width:100%;margin:16px 0;text-align:right}td,th{p
   .tax-details td {display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;padding:5px 0;font-size:13px}
   .tax-details td:before {content:attr(data-label)}
 }
+
+#q7 {--bed-teal:#126e69;--neutral:#849298}
+.dark #q7 {--bed-teal:#7edace;--neutral:#9caeb4}
+#q7 .price-summary div:first-child dd,#q7 .bed-low {color:var(--bed-teal);--bar:var(--bed-teal)}
+#bed-feedback {display:block;font-size:14px;font-weight:600;margin:4px 0 14px}
+#q7 .timing-grid {grid-template-columns:30% 1fr 100px}
+.bed-none {grid-column:2/-1;font-size:13px}
+.sample-flag {color:var(--accent);font-weight:700}
+.sample-note {font-size:14px;border-left:3px solid var(--accent);padding-left:12px}
+@media(max-width:720px){
+  #q7 .timing-grid {grid-template-columns:1fr 90px}
+  #q7 .bed-none {grid-column:1/-1;text-align:left}
+}

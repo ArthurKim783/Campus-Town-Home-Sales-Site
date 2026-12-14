@@ -267,16 +267,62 @@ async function start(){
  }
  const val=id=>$(id).value,n=id=>+val(id),beds=unique(values(all,'b')).sort((a,b)=>a-b)
  const range=(id,min,max)=>control(id+'a','Minimum ($)',null,min)+control(id+'z','Maximum ($)',null,max)
- section('q7','Which city has the lowest median for this bedroom count?',control('beds','Exact bedrooms',beds,3))
+ section('q7','Which city has the lowest median for this bedroom count?',control('beds','Exact bedrooms',beds,3) + '<output id="bed-feedback" for="beds"></output>')
+ for (const option of $('beds').options) {
+   option.value = option.textContent
+   option.textContent += option.value === '1' ? ' bedroom' : ' bedrooms'
+ }
  section('q8','Which city goes under contract fastest in this price range?',range('p',100000,400000))
  section('q9','When did the most sales close?',control('town','City',cities,'Champaign, IL')+control('year','Sale year',years,2025))
  section('q10','How close to campus can buyers live?',control('uni','Campus',campuses,'University of Illinois Urbana-Champaign')+control('budget','Maximum ($)',null,400000)+control('rooms','Minimum bedrooms',null,3))
  const empty='No matching sales. Try a wider selection.'
+ function bedroomPrices() {
+   const count = n('beds')
+   const matches = valid.filter(r => r.b === count)
+   const rows = sort(city(matches, sales => med(sales)), 1)
+   const eligible = rows.filter(x => x.n)
+   const cityCount = eligible.length + (eligible.length === 1 ? ' city' : ' cities')
+   const salesCount = k => num(k) + (k === 1 ? ' sale' : ' sales')
+   $('bed-feedback').textContent = num(matches.length) + ' qualifying ' +
+     (matches.length === 1 ? 'sale' : 'sales') + ' across ' + cityCount
+   if (!matches.length) return show(7, empty, '')
+
+   const [first, second] = eligible
+   const leaders = eligible.filter(x => x.v === first.v)
+   const names = new Intl.ListFormat('en-US').format(leaders.map(x => x.name))
+   let result
+   if (eligible.length === 1) {
+     result = first.n === 1
+       ? `${first.name} recorded the only qualifying ${count}-bedroom sale at ${usd(first.v)}. This result represents a single transaction.`
+       : `${first.name} was the only city with qualifying ${count}-bedroom sales. Its median was ${usd(first.v)} across ${salesCount(first.n)}.`
+   } else if (leaders.length > 1) {
+     result = `${names} tied for the lowest ${count}-bedroom median at ${usd(first.v)}.`
+   } else {
+     const discount = (100 * (second.v - first.v) / second.v).toFixed(1)
+     result = `Across ${num(matches.length)} qualifying ${count}-bedroom sales in ${cityCount}, ${first.name} recorded the lowest median sale price at ${usd(first.v)}, based on ${salesCount(first.n)}. Its median was approximately ${discount}% lower than the next lowest median of ${usd(second.v)} in ${second.name}.`
+   }
+   const small = rows.some(x => x.n > 0 && x.n < 5)
+   const maxPrice = eligible.at(-1).v
+   show(7, result, `<dl class="price-summary">
+     <div><dt>${eligible.length === 1 ? 'Median sale price' : 'Lowest median price'}</dt><dd>${usd(first.v)}</dd></div>
+     <div><dt>${leaders.length > 1 ? 'Cities tied for lowest' : 'Sales in ' + first.name}</dt><dd>${leaders.length > 1 ? leaders.length : num(first.n)}</dd></div>
+     <div><dt>Cities with matches</dt><dd>${eligible.length} of ${cities.length}</dd></div>
+   </dl>
+   <figure>
+     <figcaption>Median sale price by city (USD) · Exactly ${count} ${count === 1 ? 'bedroom' : 'bedrooms'}</figcaption>
+     ${small ? '<p class="sample-note">Small sample means fewer than five sales. These medians can vary widely with a single sale.</p>' : ''}
+     ${rows.map(x => `<div class="timing-grid timing-row ${x.v === first.v ? 'bed-low' : ''}">
+       <div><b>${x.name}</b><div class="timing-count">${salesCount(x.n)}${x.n > 0 && x.n < 5 ? ' · <span class="sample-flag">Small sample</span>' : ''}</div></div>
+       ${x.n ? `<div class="timing-track" aria-hidden="true"><div style="width:${100*x.v/maxPrice}%"></div></div><b>${usd(x.v)}</b>` : '<span class="bed-none">No matching sales</span>'}
+     </div>`).join('')}
+   </figure>`)
+ }
  function scenarios(){
- for(let i of [7,8]){
- let a=i===7?valid.filter(r=>r.b===n('beds')):valid.filter(r=>r.price>=n('pa')&&r.price<=n('pz')&&r.dom!=null)
- let rows=sort(city(a,b=>med(b,i===7?'price':'dom')),1),fmt=i===7?usd:days
- show(i,a.length?(i===7?'Lowest median price':'Fastest median time to contract')+' at '+fmt(rows[0].v)+' — '+rows.filter(x=>x.v===rows[0].v).map(x=>x.name+' ('+num(x.n)+(x.n===1?' sale)':' sales)')).join(', ')+'.':empty,chart(rows,(i===7?'Median price (USD)':'Median time to contract (days)')+' · sales used',fmt,'more',x=>num(x.n)+(x.n===1?' sale':' sales')))
+ bedroomPrices()
+ {
+ const a = valid.filter(r=>r.price>=n('pa')&&r.price<=n('pz')&&r.dom!=null)
+ const rows = sort(city(a,b=>med(b,'dom')),1)
+ show(8,a.length?'Fastest median time to contract at '+days(rows[0].v)+' — '+rows.filter(x=>x.v===rows[0].v).map(x=>x.name+' ('+num(x.n)+(x.n===1?' sale)':' sales)')).join(', ')+'.':empty,chart(rows,'Median time to contract (days) · sales used',days,'more',x=>num(x.n)+(x.n===1?' sale':' sales')))
  }
  const months='January February March April May June July August September October November December'.split(' ')
  const counts=months.map((name,i)=>({name,v:all.filter(r=>r.city===val('town')&&r.y===val('year')&&r.month===i+1).length}))
