@@ -590,24 +590,176 @@ async function start(){
  function compare(){
  $('comparebody').innerHTML='<p>All valid prices, independent of explorer filters.</p><div class="pair">'+['left','right'].map(k=>{let r=prices.find(x=>x.name===val(k));return '<figure>'+r.name+'<h3>'+usd(r.v)+'</h3>Median price<br>'+num(r.n)+' sales</figure>'}).join('')+'</div>'
  }
+ // Keep the map mounted so filters and table sorting preserve its viewport.
+ $('explorebody').insertAdjacentHTML('beforebegin',`
+   <figure id="atlas">
+     <figcaption>Explore by city</figcaption>
+     <p>Choose a pin or city to filter. Select it again to clear. Numbers group nearby cities. Select a group to zoom in.</p>
+     <div class="atlas-grid">
+       <div>
+         <div class="map-tools">
+           <button id="zoomOut" aria-label="Zoom out">−</button>
+           <button id="zoomIn" aria-label="Zoom in">+</button>
+           <button id="homeMap">Fit map</button>
+           <button id="clearCity">All cities</button>
+         </div>
+         <div id="viewport" tabindex="0" aria-label="City map. Drag or use arrow keys to pan when zoomed.">
+           ${map}<div id="markers"></div><div id="mapTip" hidden></div>
+         </div>
+         <div id="cityInfo" role="status"></div>
+       </div>
+       <div class="directory">
+         <div><strong>City</strong><strong>Sales</strong><strong>Median price</strong></div>
+         <div id="cityList"></div>
+       </div>
+     </div>
+     <p class="timing-note">The directory applies all filters except city so you can compare locations. A dash means no matching sales.</p>
+   </figure>`)
+ const viewport=$('viewport'), land=viewport.querySelector('svg')
+ land.setAttribute('aria-hidden','true')
+ // Use the same projection as scripts/map.py without rounding nearby cities together.
+ const points=cities.map((name,i)=>{
+   const records=all.filter(r=>r.city===name)
+   return {name,i,x:(med(records,'lon')+126)*14,y:(51-med(records,'lat'))*19}
+ })
+ let scale=1,cx=425,cy=262.5,selected=null,drag=null
+ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
+ const unit=()=>Math.min(viewport.clientWidth/850,viewport.clientHeight/525)
+ function describeCity(p){
+   return p.name+' · '+num(p.n)+(p.n===1?' sale':' sales')+(p.n?' · '+usd(p.price)+' median':'')
+ }
+ function info(p=selected){
+   $('cityInfo').textContent=p?describeCity(p):'Select a city to see its sales and median price.'
+ }
+ function selectCity(p){
+   $('place').value=p===selected?defaults.place:p.name
+   update({target:$('place')})
+ }
+ $('clearCity').onclick=()=>selectCity(selected)
+ for(const p of points){
+   const b=document.createElement('button')
+   b.onclick=()=>selectCity(p)
+   $('cityList').append(b)
+   p.button=b
+ }
+ function drawMap(){
+   const w=viewport.clientWidth,h=viewport.clientHeight,s=unit()*scale
+   if(!s)return
+   const dx=Math.max(0,425-w/(2*s)),dy=Math.max(0,262.5-h/(2*s))
+   cx=clamp(cx,425-dx,425+dx)
+   cy=clamp(cy,262.5-dy,262.5+dy)
+   land.setAttribute('viewBox',[cx-w/(2*s),cy-h/(2*s),w/s,h/s].join(' '))
+   $('zoomOut').disabled=scale===1
+   $('zoomIn').disabled=scale>=2048
+   viewport.classList.toggle('zoomed',scale>1)
+   // Merge the closest pair until every visible target has room.
+   const groups=points.map(p=>({x:p.x,y:p.y,members:[p]}))
+   while(true){
+     let nearest=44,pair
+     groups.forEach((a,i)=>groups.slice(i+1).forEach((b,j)=>{
+       const gap=s*Math.hypot(a.x-b.x,a.y-b.y)
+       if(gap<nearest){ nearest=gap;pair=[i,i+j+1] }
+     }))
+     if(!pair)break
+     const [i,j]=pair, members=groups[i].members.concat(groups[j].members)
+     groups[i]={members,x:sum(values(members,'x'))/members.length,y:sum(values(members,'y'))/members.length}
+     groups.splice(j,1)
+   }
+   $('mapTip').hidden=true
+   $('markers').replaceChildren()
+   for(const {x,y,members} of groups){
+     const left=w/2+(x-cx)*s,top=h/2+(y-cy)*s
+     if(left<0||left>w||top<0||top>h)continue
+     const p=members[0],cluster=members.length>1,b=document.createElement('button')
+     b.className=cluster?'cluster':'city-pin'
+     b.style.left=clamp(left,21,w-21)+'px'
+     b.style.top=clamp(top,21,h-21)+'px'
+     b.classList.toggle('current',members.includes(selected))
+     const label=cluster?'Zoom to '+members.map(m=>m.name).join(' · '):describeCity(p)
+     b.setAttribute('aria-label',label)
+     b.innerHTML=cluster?`<span>${members.length}</span>`:'<span></span>'
+     if(!cluster)b.setAttribute('aria-pressed',String(p===selected))
+     b.onmouseenter=b.onfocus=()=>{
+       const tip=$('mapTip')
+       tip.textContent=cluster?members.length+' cities · Zoom in':label
+       tip.hidden=false
+       tip.style.left=clamp(left-tip.offsetWidth/2,5,w-tip.offsetWidth-5)+'px'
+       tip.style.top=(top>h/2?top-tip.offsetHeight-24:top+24)+'px'
+     }
+     b.onmouseleave=b.onblur=()=>{ $('mapTip').hidden=true }
+     b.onclick=()=>{
+       if(cluster){
+         const spread=Math.max(...members.map(m=>Math.hypot(m.x-x,m.y-y)))
+         zoom(Math.max(scale*2,Math.min(w,h)*.38/(spread*unit())),x,y)
+         viewport.focus({preventScroll:true})
+       }else{
+         selectCity(p)
+         $('markers').querySelector('.current')?.focus({preventScroll:true})
+       }
+     }
+     $('markers').append(b)
+   }
+   info()
+ }
+ function zoom(next,x=cx,y=cy){
+   scale=clamp(next,1,2048);cx=x;cy=y;drawMap()
+ }
+ $('zoomIn').onclick=()=>zoom(scale*2)
+ $('zoomOut').onclick=()=>zoom(scale/2)
+ $('homeMap').onclick=()=>zoom(1)
+ viewport.onpointerdown=e=>{
+   if(scale===1||e.target.closest('button'))return
+   drag={x:e.clientX,y:e.clientY,cx,cy}
+   viewport.setPointerCapture(e.pointerId)
+ }
+ viewport.onlostpointercapture=()=>{drag=null}
+ viewport.onpointermove=e=>{
+   if(!drag)return
+   const s=unit()*scale
+   zoom(scale,drag.cx-(e.clientX-drag.x)/s,drag.cy-(e.clientY-drag.y)/s)
+ }
+ viewport.onkeydown=e=>{
+   const dir={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key]
+   if(e.key==='Escape') $('mapTip').hidden=true
+   if(!dir||scale===1)return
+   e.preventDefault()
+   viewport.focus({preventScroll:true})
+   zoom(scale,cx+dir[0]*70/(unit()*scale),cy+dir[1]*70/(unit()*scale))
+ }
+ new ResizeObserver(drawMap).observe(viewport)
+ function refreshMap(pool){
+   $('atlas').hidden=false
+   const previous=selected
+   selected=points.find(p=>p.name===val('place'))
+   $('clearCity').disabled=!selected
+   for(const p of points){
+     const matches=pool.filter(r=>r.city===p.name)
+     p.n=matches.length;p.price=med(matches)
+     p.button.setAttribute('aria-pressed',String(p===selected))
+     p.button.innerHTML=`<span>${p.name}</span><span>${num(p.n)}</span><span>${p.n?usd(p.price):'—'}</span>`
+   }
+   if(selected && previous!==selected){
+     const b=selected.button,list=$('cityList')
+     list.scrollTop=Math.max(0,b.offsetTop-2*b.offsetHeight)
+     if(scale>1){cx=selected.x;cy=selected.y}
+   }
+   if(!selected && previous){scale=1;$('cityList').scrollTop=0}
+   drawMap()
+ }
  let key='n',direction=-1
  function explore(){
  if(!checkFilters()){
+   $('atlas').hidden=true
    $('explorebody').replaceChildren()
    return
  }
- let a=valid.filter(r=>(val('place')==='All cities'||r.city===val('place'))&&(val('when')==='All years'||r.y===val('when'))&&(val('bed')==='Any'||r.b===n('bed'))&&(val('base')==='Any'||r.h===val('base'))&&r.price>=n('fa')&&r.price<=n('fz')&&r.m>=n('near')&&r.m<=n('far'))
+ const pool=valid.filter(r=>(val('when')==='All years'||r.y===val('when'))&&(val('bed')==='Any'||r.b===n('bed'))&&(val('base')==='Any'||r.h===val('base'))&&r.price>=n('fa')&&r.price<=n('fz')&&r.m>=n('near')&&r.m<=n('far'))
+ refreshMap(pool)
+ const a=selected?pool.filter(r=>r.city===selected.name):pool
  const rows=city(a,b=>med(b)).filter(x=>x.n).sort((x,y)=>direction*(key==='name'?x.name.localeCompare(y.name):x[key]-y[key]))
  marketSummary(a)
- $('explorebody').innerHTML='<figure><figcaption>City map · select a point to filter, select again to clear</figcaption>'+map+'<div id="pins"></div></figure>'+(a.length?chart(rows,'Median price · USD',usd)+'<table><thead><tr>'+Object.entries({name:'City',n:'Sales',v:'Median'}).map(([k,t])=>'<th><button data-key="'+k+'">'+t+(key===k?direction===1?' ↑':' ↓':' ↕')+'</button></th>').join('')+'</tr></thead><tbody>'+rows.map(x=>'<tr><td>'+x.name+'</td><td>'+num(x.n)+'</td><td>'+usd(x.v)+'</td></tr>').join('')+'</tbody></table>':'')
+ $('explorebody').innerHTML=(a.length?chart(rows,'Median price · USD',usd)+'<table><thead><tr>'+Object.entries({name:'City',n:'Sales',v:'Median'}).map(([k,t])=>'<th><button data-key="'+k+'">'+t+(key===k?direction===1?' ↑':' ↓':' ↕')+'</button></th>').join('')+'</tr></thead><tbody>'+rows.map(x=>'<tr><td>'+x.name+'</td><td>'+num(x.n)+'</td><td>'+usd(x.v)+'</td></tr>').join('')+'</tbody></table>':'')
  document.querySelectorAll('[data-key]').forEach(b=>b.onclick=()=>{direction=b.dataset.key===key?-direction:1;key=b.dataset.key;explore()})
- cities.forEach((name,i)=>{
- let p=$('pin'+i),active=val('place')===name
- p.classList.toggle('selected',active)
- let choose=()=>{$('place').value=active?'All cities':name;update({target:$('place')})}
- p.onclick=choose;p.onkeydown=e=>{if(e.key==='Enter')choose()}
- let b=document.createElement('button');b.textContent=(i+1)+' '+name;b.onclick=choose;b.classList.toggle('selected',active);$('pins').append(b)
- })
  }
  // Native step=any preserves typed decimals. Arrow keys move by one dataset increment.
  for(const id of ['nearSlider','farSlider']){
@@ -632,7 +784,7 @@ async function start(){
  explore()
  }
  document.addEventListener('input',update)
- $('reset').onclick=()=>{Object.entries(defaults).forEach(([k,v])=>$(k).value=v);update({target:$('reset')})}
+ $('reset').onclick=()=>{scale=1;Object.entries(defaults).forEach(([k,v])=>$(k).value=v);update({target:$('reset')})}
  $('share').onclick=async()=>{try{await navigator.clipboard.writeText(location.href);$('share').textContent='Copied';setTimeout(()=>$('share').textContent='Copy filter link',1800)}catch{prompt('Copy this link',location.href)}}
  update()
  const real=med(complete,'dom'),wrong=median(valid.map(r=>r.dom??0))
@@ -656,7 +808,7 @@ async function start(){
  <p>When I reviewed the dumbbell chart in Q2, I noticed that the legend showed the median as a hollow circle while the chart used a filled circle. I asked the agent to make the median markers hollow so readers could distinguish them from the mean. That experience reminded me to check how the chart communicates the numbers as carefully as I check the calculations.</p>
  <p>What I enjoy most is checking that the right data goes into each calculation. For example, the first two questions both compare prices across cities, but they need different inputs. Applying the first question’s price limit to the second would remove the unusually large Athens sale that helps explain the gap between the mean and median. That’s where a separate SQL query comes in handy. I can see which rows qualify and compare the result with what the website displays. Working with an agent gives me more time for that part of the process.</p>`
  section('methods','Data and methods')
- $('methodsbody').innerHTML=`<p>Each listing ID counts once, including sales sharing an address. City includes state. Campus area follows the university field. Map points use median sale coordinates by city, offset where labels overlap. State boundaries come from PublicaMundi’s US states GeoJSON.</p><p>Prices include $10,000 through $5,000,000. Q2 and the first Q3 ranking use all prices. Q9 includes every price with a sale date. Calendar periods use closing dates. The first and last years may have partial coverage. Q4 measures change relative to the 2024 median.</p><p>Days on market run from listing to contract. Missing dates exclude a sale from that metric only. Q6 divides total annual tax by total price for sales with tax strictly between zero and 10% of price. Missing basement information stays unknown. A dash means no eligible observations. Rankings use unrounded values. Filters include both endpoints.</p><p>College-town home sales dataset, version 1.0 (2026). University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Collected March 2026. <a href="https://github.com/uidfc-business-emerging-technologies/campustown-home-sales-starter/blob/main/docs/data_description_sheet.md">Read the data description sheet</a>.</p>`
+ $('methodsbody').innerHTML=`<p>Each listing ID counts once, including sales sharing an address. City includes state. Campus area follows the university field. Map pins use each city’s median sale latitude and longitude. Nearby pins group together at wider zoom levels. State boundaries come from PublicaMundi’s US states GeoJSON.</p><p>Prices include $10,000 through $5,000,000. Q2 and the first Q3 ranking use all prices. Q9 includes every price with a sale date. Calendar periods use closing dates. The first and last years may have partial coverage. Q4 measures change relative to the 2024 median.</p><p>Days on market run from listing to contract. Missing dates exclude a sale from that metric only. Q6 divides total annual tax by total price for sales with tax strictly between zero and 10% of price. Missing basement information stays unknown. A dash means no eligible observations. Rankings use unrounded values. Filters include both endpoints.</p><p>College-town home sales dataset, version 1.0 (2026). University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Collected March 2026. <a href="https://github.com/uidfc-business-emerging-technologies/campustown-home-sales-starter/blob/main/docs/data_description_sheet.md">Read the data description sheet</a>.</p>`
 }
 start().catch(e=>{$('intro').textContent='Unable to load sales. Refresh in a current browser.';console.error(e)})
 function theme(dark){
