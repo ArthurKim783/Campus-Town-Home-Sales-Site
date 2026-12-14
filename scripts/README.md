@@ -1,7 +1,11 @@
-# Scripts
+# Reproducing Market Atlas
 
-Scripts that make data files for the site go here. An example is a script that writes a small JSON summary from `data/college_town_home_sales.csv`, so the site doesn't have to load the full 9 MB file.
+Run these commands from the repository root with Python 3. The scripts use the standard library. GitHub Pages serves the committed files directly.
 
-If the site reads a file that a script made, commit both the script and the file it makes. Say in the main README how to run the script, so anyone can rerun it and get the same file.
+| Command | Purpose |
+| --- | --- |
+| `python3 scripts/build.py` | Read the original CSV and write the columns the site uses to `sales.js`, compressed with gzip and encoded as Base64. |
+| `python3 scripts/map.py` | Download [PublicaMundi state boundaries](https://github.com/PublicaMundi/MappingAPI/blob/master/data/geojson/us-states.json) and write the SVG outlines to `map.js`. This step requires internet access. City coordinates and clusters are calculated separately in `app.js`. |
+| `python3 scripts/check.py` | Query the supplied SQLite database and print reference values for Q1–Q10 in order, then the missing-date comparison for Insights. Compare the output with the report at its default settings. |
 
-Unless you switch to a framework that needs a build step (and update `.github/workflows/pages.yml` to match), the site must work as committed: GitHub Pages publishes the files as they are.
+Keep the five original data files unchanged. If a generator changes, review and commit its output with the script. For the data definitions and known limitations, see the [data description sheet](../docs/data_description_sheet.md).

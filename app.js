@@ -280,14 +280,12 @@ async function start(){
    ['Reset range',...defaultBudget]
  ]
  section('q8','Which city goes under contract fastest in this price range?',
-   `<p id="budget-guide">Enter $10,000 to $5,000,000 in each field. Both endpoints count. Use the same price twice for an exact match.</p>
+   `<p id="budget-guide">Enter any price range. Only sales from $10,000 through $5,000,000 count. Both endpoints are included. Enter the same price twice for an exact match.</p>
     ${range('p',...defaultBudget)}
     <div class="budget-presets">${presets.map(([label]) => `<button type="button">${label}</button>`).join('')}</div>
     <div id="budget-message" role="status"></div>`)
  const budgetInputs = [$('pa'),$('pz')]
  budgetInputs.forEach(input => {
-   input.min = '10000'
-   input.max = '5000000'
    input.required = true
    input.setAttribute('aria-describedby','budget-guide budget-message')
  })
@@ -310,12 +308,12 @@ async function start(){
    control('uni','Campus',campuses,defaultCampus)+
    control('budget','Maximum budget ($)',null,400000)+
    control('rooms','Minimum bedrooms',minimums,3)+
-   `<p id="limit10">Enter a budget from $10,000 to $5,000,000. Sales at your maximum budget count.</p>
+   `<p id="limit10">Enter any budget. Sales must be at or below your budget and between $10,000 and $5,000,000, inclusive.</p>
     <div class="budget-presets">${[200,300,400,500,750].map(k=>`<button type="button" value="${k*1000}">$${k}K</button>`).join('')}
     <button type="button" id="reset10">Reset search</button></div>
     <div id="error10" role="status"></div>`)
  const budgetField = $('budget')
- Object.assign(budgetField,{min:'10000',max:'5000000',required:true})
+ budgetField.required=true
  budgetField.setAttribute('aria-describedby','limit10 error10')
  document.querySelectorAll('#q10 button').forEach(button=>button.onclick=()=>{
    if(button.id==='reset10'){
@@ -376,13 +374,13 @@ async function start(){
    if (invalid || reversed) {
      message.textContent = !invalid ? 'The minimum price cannot exceed the maximum price.'
        : !invalid.value ? 'Enter both a minimum and a maximum price.'
-       : 'Each price must be between $10,000 and $5,000,000.'
+       : 'Enter prices of $0 or more.'
      $('q8body').replaceChildren()
      return
    }
    const matches = complete.filter(r => r.price >= min && r.price <= max)
    if (!matches.length) {
-     message.textContent = 'No sales with complete dates match these prices. Try a wider range.'
+     message.textContent = '0 qualifying sales. Try a range that includes sales from $10,000 through $5,000,000 with complete dates.'
      $('q8body').replaceChildren()
      return
    }
@@ -396,7 +394,7 @@ async function start(){
    const salesLabel = k => num(k) + (k === 1 ? ' sale' : ' sales')
    const duration = d => d === 1 ? '1 day' : days(d)
    const dollars = v => '$' + v.toLocaleString('en-US',{maximumFractionDigits:10})
-   const scope = min === max ? 'at ' + dollars(min) : 'from ' + dollars(min) + ' to ' + dollars(max)
+   const scope = min === max ? 'at ' + dollars(min) : 'from ' + dollars(Math.max(min,10000)) + ' to ' + dollars(Math.min(max,5000000))
    let result
    if (eligible.length === 1) {
      result = `${names} was the only city with qualifying sales ${scope}. Its median time to contract was ${duration(best)}, based on ${salesLabel(matches.length)}.`
@@ -476,7 +474,7 @@ async function start(){
    const budget=budgetField.valueAsNumber, rooms=n('rooms'), campus=val('uni')
    const invalid=!budgetField.validity.valid
    budgetField.setAttribute('aria-invalid',String(invalid))
-   $('error10').textContent=invalid?'Enter a maximum budget between $10,000 and $5,000,000.':''
+   $('error10').textContent=invalid?'Enter a maximum budget of $0 or more.':''
    if(invalid){
      $('q10body').replaceChildren()
      return
@@ -484,7 +482,7 @@ async function start(){
    const sales=valid.filter(r=>r.u===campus && r.b>=rooms && r.price<=budget)
    const total=sales.length
    if(!total){
-     show(10,'No sales match these criteria. Try a higher budget or fewer bedrooms.','')
+     show(10,'No sales match these criteria. With 0 qualifying sales, there is no median distance. Try a higher budget or fewer bedrooms.','')
      return
    }
    const distance=Number(med(sales,'m').toFixed(3))
