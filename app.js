@@ -143,9 +143,43 @@ async function start(){
  }
  $('rank-toggle').onclick = () => drawRanks($('rank-toggle').getAttribute('aria-expanded') !== 'true')
  drawRanks(false)
- const changes=sort(camp(valid,a=>{let year=y=>med(a.filter(r=>r.y===y));return 100*(year('2025')/year('2024')-1)}))
  section('q4','How did campus prices change from 2024 to 2025?')
- show(4,winners(changes)+' gained the most at '+pct(changes[0].v)+'. '+(changes.some(x=>x.v<0)?changes.filter(x=>x.v<0).map(x=>x.name+' fell '+pct(-x.v)).join(', '):'No area declined')+'.',chart(changes,'Change in median price (%) · bar length shows magnitude',pct,'dot'))
+ const changes = sort(campuses.map(name => {
+   const sales = valid.filter(r => r.u === name)
+   const base = med(sales.filter(r => r.y === '2024'))
+   const current = med(sales.filter(r => r.y === '2025'))
+   return {name, base, current, v:100 * (current - base) / base}
+ }))
+ const highest = changes[0], lowest = changes.at(-1)
+ const rising = changes.filter(x => x.v > 0).length
+ const campusLabel = name => ({
+   'University of California, Davis':'UC Davis',
+   'The University of North Carolina at Chapel Hill':'UNC Chapel Hill',
+   'University of Illinois Urbana-Champaign':'Illinois Urbana-Champaign'
+ })[name] || name
+ const declines = changes.filter(x => x.v < 0).map(x =>
+   x === lowest ? `${campusLabel(x.name)} experienced the largest decrease at ${pct(-x.v)}`
+                : `${campusLabel(x.name)} declined by ${pct(-x.v)}`)
+ const annualAnswer = `Median sale prices increased across ${rising} of ${changes.length} campus areas between 2024 and 2025. The ${highest.name} led with a ${pct(highest.v)} increase, rising from ${usd(highest.base)} to ${usd(highest.current)}. ${declines.join(', while ')}.`
+ const signedPct = v => (v < 0 ? '−' : v > 0 ? '+' : '') + pct(Math.abs(v))
+ // Each half of the axis covers the same percentage range.
+ const limit = Math.ceil(Math.max(...changes.map(x => Math.abs(x.v))))
+ show(4, annualAnswer, `<dl class="price-summary">
+   <div><dt>Largest increase<small>${campusLabel(highest.name)}</small></dt><dd>${signedPct(highest.v)}</dd></div>
+   <div><dt>Campus areas increasing<small>2024–2025</small></dt><dd>${rising} of ${changes.length}</dd></div>
+   <div><dt>Largest decrease<small>${campusLabel(lowest.name)}</small></dt><dd>${signedPct(lowest.v)}</dd></div>
+ </dl>
+ <figure>
+   <figcaption>Change in median sale price · 2024 to 2025</figcaption>
+   <div class="annual annual-head"><span>Campus area</span><span>2024</span><span>2025</span>
+     <div class="annual-axis"><span>−${limit}%</span><span>0%</span><span>+${limit}%</span></div><span>Change</span>
+   </div>
+   ${changes.map(x => `<div class="annual annual-row ${x.v < 0 ? 'decrease' : ''}">
+     <span>${x.name}</span><span>${usd(x.base)}</span><span>${usd(x.current)}</span>
+     <div class="annual-track" aria-hidden="true"><i style="width:${50 * Math.abs(x.v) / limit}%"></i></div>
+     <b>${signedPct(x.v)}</b>
+   </div>`).join('')}
+ </figure>`)
  function extremes(i,title,a,fmt,hi,lo){
  section('q'+i,title)
  sort(a)

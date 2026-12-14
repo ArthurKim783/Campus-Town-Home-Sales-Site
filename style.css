@@ -129,3 +129,32 @@ table{border-collapse:collapse;width:100%;margin:16px 0;text-align:right}td,th{p
   #rank-chart {grid-template-columns:40% 20% 40%;grid-auto-rows:6em;line-height:1.3}
   .rank-head {font-size:12px}
 }
+
+#q4 {--gain:#126e69}
+.dark #q4 {--gain:#7edace}
+#q4 dt small {display:block;color:inherit;letter-spacing:normal;font-size:13px;font-weight:400}
+#q4 .price-summary div:first-child dd {color:var(--gain)}
+.annual.decrease {--gain:var(--accent)}
+#q4 .price-summary div:last-child dd {color:var(--accent)}
+.annual {display:grid;grid-template-columns:28% 85px 85px 1fr 72px;gap:14px;align-items:center;text-align:right;padding:12px 0}
+.annual>span:first-child {text-align:left;font-weight:600}
+.annual-head {font-weight:700}
+.annual-axis {display:grid;grid-template-columns:1fr 1fr 1fr;font-size:13px}
+.annual-axis span:first-child {text-align:left}
+.annual-axis span:nth-child(2) {text-align:center}
+.annual-row {border-top:1px solid var(--border)}
+.annual-row b {color:var(--gain);font-size:16px}
+.annual-track {position:relative;height:30px;background:linear-gradient(var(--border),var(--border)) center/100% 1px no-repeat}
+.annual-track:after {content:"";position:absolute;left:50%;height:100%;width:1px;background:var(--ink)}
+.annual-track i {position:absolute;left:50%;top:8px;height:14px;background:var(--gain);border-radius:0 3px 3px 0}
+.decrease .annual-track i {left:auto;right:50%;border-radius:3px 0 0 3px}
+@media(max-width:850px){
+  .annual {grid-template-columns:1fr 1fr;gap:6px;font-size:13px}
+  .annual-head>span {display:none}
+  .annual-axis,.annual-track {grid-column:1/-1}
+  .annual-row b {grid-area:1/2;justify-self:end}
+  .annual-row>span:first-child {grid-column:1/-1;padding-right:70px;grid-row:1}
+  .annual-row>span:nth-child(2) {text-align:left}
+  .annual-row>span:nth-child(2):before {content:"2024  "}
+  .annual-row>span:nth-child(3):before {content:"2025  "}
+}
