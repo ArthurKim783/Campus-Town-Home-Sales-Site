@@ -88,9 +88,61 @@ async function start(){
  }
  section('q3','Which cities change rank after screening prices?')
  const before=sort(city(all,mean)),after=sort(city(valid,mean))
- const ranks=before.map((x,i)=>({...x,from:i+1,to:after.findIndex(y=>y.name===x.name)+1}))
- const moved=ranks.filter(x=>x.to!==x.from)
- show(3,moved.map(x=>x.name+' '+(x.from>x.to?'rises ':'falls ')+Math.abs(x.from-x.to)+' ('+x.from+' to '+x.to+')').join('. ')+'. All others hold their rank.','<figure><figcaption>Mean price rank · all sales (left) to valid sales (right) · 1 is highest</figcaption><div class="slope"><div>'+[before,after].map(a=>a.map((x,i)=>'<div class="'+(moved.some(y=>y.name===x.name)?'changed':'')+'">'+ (i+1)+' '+x.name+'</div>').join('')).join('</div><svg viewBox="0 0 100 540" preserveAspectRatio="none">'+ranks.map(x=>'<line x1="0" x2="100" y1="'+(30*x.from-15)+'" y2="'+(30*x.to-15)+'" stroke="var(--'+(x.from===x.to?'soft':'accent')+')" stroke-width="2"/>').join('')+'</svg><div>')+'</div></div></figure>')
+ const ranks = before.map((x,i) => {
+   const j = after.findIndex(y => y.name === x.name)
+   return {...x, from:i+1, to:j+1, delta:i-j, filtered:after[j].v, excluded:x.n-after[j].n}
+ })
+ const moved = ranks.filter(x => x.delta)
+ const biggest = moved.reduce((a,b) => Math.abs(a.delta) >= Math.abs(b.delta) ? a : b)
+ const arrow = x => x.delta ? (x.delta > 0 ? '↑ ' : '↓ ') + Math.abs(x.delta) : ''
+ const describe = x => {
+   const change = x.filtered - x.v
+   const reason = !change ? ' despite an unchanged mean' :
+     x === biggest ? ` as excluding ${x.excluded} sales ${change < 0 ? 'lowers' : 'raises'} its mean by ${usd(Math.abs(change))}` : ''
+   return `${x.name} ${x.delta > 0 ? 'rises' : 'falls'} from #${x.from} to #${x.to}${reason}`
+ }
+ const rankAnswer = `Only ${moved.length} of ${ranks.length} cities change rank after applying the price filter. ${moved.map(describe).join('. ')}.`
+ show(3, rankAnswer, `<dl class="price-summary">
+   <div><dt>Cities changing rank</dt><dd>${moved.length} of ${ranks.length}</dd></div>
+   <div><dt>Cities unchanged</dt><dd>${ranks.length-moved.length}</dd></div>
+   <div><dt>Largest movement</dt><dd>${biggest.name.split(',')[0]} ${arrow(biggest)}</dd></div>
+ </dl>
+ <figure>
+   <figcaption class="rank-title">Mean sale price by city · #1 is highest
+     <button id="rank-toggle" aria-controls="rank-chart" type="button"></button>
+   </figcaption>
+   <div class="rank-head"><span>All sales</span><span>Valid prices<br>$10,000–$5,000,000</span></div>
+   <div id="rank-chart"></div>
+ </figure>`)
+
+ function drawRanks(expanded) {
+   const rows = expanded ? ranks : moved
+   const toggle = $('rank-toggle')
+   toggle.setAttribute('aria-expanded', String(expanded))
+   toggle.textContent = expanded ? 'Show changes only' : `Show all ${ranks.length} cities`
+   // Compact only the row positions. Labels always use the full city rankings.
+   const destination = [...rows].sort((a,b) => a.to-b.to)
+   $('rank-chart').innerHTML = rows.map((x,i) => {
+     const j = destination.indexOf(x)
+     const up = j < i
+     const start = Math.min(i,j)+1
+     const span = Math.abs(i-j)+1
+     const inset = 50/span
+     return `<div class="rank-pair ${x.delta ? up ? 'rise' : 'fall' : ''}">
+       <div tabindex="0" class="rank-left" style="grid-row:${i+1}" aria-label="${x.name}, all sales rank ${x.from}, ${usd(x.v)}, valid prices rank ${x.to}, ${usd(x.filtered)}">
+         <b>#${x.from} ${x.name}</b><br>${usd(x.v)}
+       </div>
+       <svg aria-hidden="true" style="grid-row:${start} / span ${span}">
+         <line x1="2%" x2="98%" y1="${up ? 100-inset : inset}%" y2="${up ? inset : 100-inset}%" stroke="currentColor"/>
+       </svg>
+       <div class="rank-right" style="grid-row:${j+1}">
+         <b>#${x.to} ${x.name}</b><br>${usd(x.filtered)} <b>${arrow(x)}</b>
+       </div>
+     </div>`
+   }).join('')
+ }
+ $('rank-toggle').onclick = () => drawRanks($('rank-toggle').getAttribute('aria-expanded') !== 'true')
+ drawRanks(false)
  const changes=sort(camp(valid,a=>{let year=y=>med(a.filter(r=>r.y===y));return 100*(year('2025')/year('2024')-1)}))
  section('q4','How did campus prices change from 2024 to 2025?')
  show(4,winners(changes)+' gained the most at '+pct(changes[0].v)+'. '+(changes.some(x=>x.v<0)?changes.filter(x=>x.v<0).map(x=>x.name+' fell '+pct(-x.v)).join(', '):'No area declined')+'.',chart(changes,'Change in median price (%) · bar length shows magnitude',pct,'dot'))
