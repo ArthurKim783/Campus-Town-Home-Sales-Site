@@ -272,7 +272,31 @@ async function start(){
    option.value = option.textContent
    option.textContent += option.value === '1' ? ' bedroom' : ' bedrooms'
  }
- section('q8','Which city goes under contract fastest in this price range?',range('p',100000,400000))
+ const defaultBudget = [100000,400000]
+ const presets = [
+   ['$10K–$250K',10000,250000],
+   ['$250K–$500K',250000,500000],
+   ['$500K–$1M',500000,1000000],
+   ['Reset range',...defaultBudget]
+ ]
+ section('q8','Which city goes under contract fastest in this price range?',
+   `<p id="budget-guide">Enter $10,000 to $5,000,000 in each field. Both endpoints count. Use the same price twice for an exact match.</p>
+    ${range('p',...defaultBudget)}
+    <div class="budget-presets">${presets.map(([label]) => `<button type="button">${label}</button>`).join('')}</div>
+    <div id="budget-message" role="status"></div>`)
+ const budgetInputs = [$('pa'),$('pz')]
+ budgetInputs.forEach(input => {
+   input.min = '10000'
+   input.max = '5000000'
+   input.required = true
+   input.setAttribute('aria-describedby','budget-guide budget-message')
+ })
+ document.querySelectorAll('.budget-presets button').forEach((button,i) => {
+   button.onclick = () => {
+     budgetInputs.forEach((input,j) => input.value = presets[i][j+1])
+     update()
+   }
+ })
  section('q9','When did the most sales close?',control('town','City',cities,'Champaign, IL')+control('year','Sale year',years,2025))
  section('q10','How close to campus can buyers live?',control('uni','Campus',campuses,'University of Illinois Urbana-Champaign')+control('budget','Maximum ($)',null,400000)+control('rooms','Minimum bedrooms',null,3))
  const empty='No matching sales. Try a wider selection.'
@@ -317,13 +341,63 @@ async function start(){
      </div>`).join('')}
    </figure>`)
  }
+ function contractTimes() {
+   const [min,max] = budgetInputs.map(input => input.valueAsNumber)
+   const reversed = min > max
+   const invalid = budgetInputs.find(input => !input.validity.valid)
+   budgetInputs.forEach(input => input.setAttribute('aria-invalid', String(!input.validity.valid || (!invalid && reversed))))
+   const message = $('budget-message')
+   if (invalid || reversed) {
+     message.textContent = !invalid ? 'The minimum price cannot exceed the maximum price.'
+       : !invalid.value ? 'Enter both a minimum and a maximum price.'
+       : 'Each price must be between $10,000 and $5,000,000.'
+     $('q8body').replaceChildren()
+     return
+   }
+   const matches = complete.filter(r => r.price >= min && r.price <= max)
+   if (!matches.length) {
+     message.textContent = 'No sales with complete dates match these prices. Try a wider range.'
+     $('q8body').replaceChildren()
+     return
+   }
+   message.textContent = ''
+   const rows = sort(city(matches, sales => med(sales,'dom')),1)
+   const eligible = rows.filter(x => x.n)
+   const best = eligible[0].v
+   const leaders = eligible.filter(x => x.v === best)
+   const list = new Intl.ListFormat('en-US')
+   const names = list.format(leaders.map(x => x.name))
+   const salesLabel = k => num(k) + (k === 1 ? ' sale' : ' sales')
+   const duration = d => d === 1 ? '1 day' : days(d)
+   const dollars = v => '$' + v.toLocaleString('en-US',{maximumFractionDigits:10})
+   const scope = min === max ? 'at ' + dollars(min) : 'from ' + dollars(min) + ' to ' + dollars(max)
+   let result
+   if (eligible.length === 1) {
+     result = `${names} was the only city with qualifying sales ${scope}. Its median time to contract was ${duration(best)}, based on ${salesLabel(matches.length)}.`
+   } else {
+     const tied = leaders.length > 1
+     const basis = tied ? list.format(leaders.map(x => salesLabel(x.n))) + ', respectively' : salesLabel(leaders[0].n)
+     result = `Across ${num(matches.length)} qualifying sales in ${eligible.length} cities ${scope}, ${names} ${tied ? 'tied for' : 'recorded'} the fastest median time to contract at ${duration(best)}. ${tied ? 'These medians were' : 'This median was'} based on ${basis}.`
+   }
+   const scale = Math.max(1,eligible.at(-1).v)
+   show(8,result,`<dl class="price-summary">
+     <div><dt>Fastest median</dt><dd>${duration(best)}</dd></div>
+     <div><dt>${leaders.length > 1 ? 'Cities tied for fastest' : 'Fastest city'}</dt><dd>${leaders.length > 1 ? leaders.length : names}</dd></div>
+     <div><dt>Qualifying sales</dt><dd>${num(matches.length)}</dd></div>
+   </dl>
+   <figure>
+     <figcaption>Median days from listing to contract · Sales ${scope}</figcaption>
+     ${eligible.some(x=>x.n<5) ? '<p class="sample-note">Small sample means fewer than five sales. A single transaction can strongly affect the median.</p>' : ''}
+     ${rows.map(x => `<div class="timing-grid timing-row ${x.v === best ? 'fastest' : ''}">
+       <div><b>${x.name}</b><div class="timing-count">${salesLabel(x.n)}${x.v === best ? ' · Fastest' : ''}${x.n && x.n < 5 ? ' · <span class="sample-flag">Small sample</span>' : ''}</div></div>
+       ${x.n ? `<div class="timing-track" aria-hidden="true"><div style="width:${100*x.v/scale}%"></div></div><b>${duration(x.v)}</b>` : '<span class="bed-none">No matching sales</span>'}
+     </div>`).join('')}
+     <p class="timing-note">Only sales with both listing and contract dates count. Zero days means a same-day contract.</p>
+   </figure>`)
+ }
  function scenarios(){
  bedroomPrices()
- {
- const a = valid.filter(r=>r.price>=n('pa')&&r.price<=n('pz')&&r.dom!=null)
- const rows = sort(city(a,b=>med(b,'dom')),1)
- show(8,a.length?'Fastest median time to contract at '+days(rows[0].v)+' — '+rows.filter(x=>x.v===rows[0].v).map(x=>x.name+' ('+num(x.n)+(x.n===1?' sale)':' sales)')).join(', ')+'.':empty,chart(rows,'Median time to contract (days) · sales used',days,'more',x=>num(x.n)+(x.n===1?' sale':' sales')))
- }
+ contractTimes()
  const months='January February March April May June July August September October November December'.split(' ')
  const counts=months.map((name,i)=>({name,v:all.filter(r=>r.city===val('town')&&r.y===val('year')&&r.month===i+1).length}))
  const peak=sort([...counts])
