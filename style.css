@@ -32,8 +32,6 @@ label{display:inline-block;margin:8px 12px 8px 0;font-size:14px;max-width:100%;f
 input,select{display:block;margin-top:5px;width:180px}select{width:auto}
 .hist{display:flex;align-items:end;text-align:center;gap:1%;margin:20px 0}.hist div{width:5.3%}.hist i{height:auto}.hist em{font-style:normal;font-size:12px}
 .pair,.sliders{display:grid;grid-template-columns:1fr 1fr;gap:12px}.sliders input{width:100%;padding:0;margin-bottom:20px}
-.map{width:100%;max-height:460px}.map path{fill:var(--wash);stroke:var(--border)}.map circle{fill:var(--ink)}text{fill:var(--bg);font-size:17px;text-anchor:middle}g:hover circle,g.selected circle{fill:var(--accent)}line:not([stroke]){stroke:var(--ink)}
-#pins button{font-size:12px;padding:6px;margin:2px}
 table{border-collapse:collapse;width:100%;margin:16px 0;text-align:right}td,th{padding:8px;border-bottom:1px solid var(--border)}td:first-child,th:first-child{text-align:left}
 @media(max-width:700px){
  nav{gap:10px;font-size:12px;justify-content:space-between}nav strong{width:60%}#theme{order:-1}strong{order:-2}
@@ -305,3 +303,38 @@ table{border-collapse:collapse;width:100%;margin:16px 0;text-align:right}td,th{p
  #marketMetrics dd{font-size:18px;white-space:nowrap}
  .market-panel fieldset:first-child{grid-template-columns:1fr}
 }
+
+#atlas{--shore:#a2b5b0;--land:#dfe7df;--water:#f5f3eb;--map-height:clamp(320px,32vw,430px)}
+.dark #atlas{--shore:#63868b;--land:#26484f;--water:#10252d}
+.atlas-grid{display:grid;grid-template-columns:minmax(0,1fr) 38%;gap:20px}
+.map-tools{display:flex;gap:6px;margin-bottom:10px}
+.map-tools button{font-size:14px;padding:6px 12px;min-height:40px}
+.map-tools button:disabled{opacity:.55;cursor:default}
+#viewport{position:relative;height:var(--map-height);overflow:hidden;border-radius:10px;background:var(--water);border:1px solid var(--border);user-select:none}
+#viewport.zoomed{cursor:grab;touch-action:none}
+#viewport.zoomed:active{cursor:grabbing}
+#viewport .map{display:block;width:100%;height:100%;pointer-events:none}
+#viewport path{fill:var(--land);stroke:var(--shore);stroke-width:1;vector-effect:non-scaling-stroke}
+#markers button{position:absolute;transform:translate(-50%,-50%);width:42px;height:42px;padding:0;border:0;background:transparent;display:grid;place-items:center;color:var(--card)}
+#markers span{display:grid;place-items:center;width:34px;height:34px;background:var(--market);border:2px solid var(--card);border-radius:50%;font-weight:bold;box-shadow:0 2px 6px #10252d40}
+#markers .city-pin span{width:24px;height:24px;border-radius:50% 50% 50% 0;transform:translateY(-5px) rotate(-45deg)}
+#markers .city-pin span:after{content:"";width:8px;height:8px;background:var(--card);border-radius:50%}
+#markers button:is(.current,:hover,:focus-visible) span{background:var(--accent);outline:2px solid var(--accent)}
+#cityInfo{background:var(--wash);color:var(--market);padding:11px 12px;font-weight:700;margin-top:10px;border-radius:8px}
+.directory{min-width:0;font-variant-numeric:tabular-nums}
+.directory>div:first-child,#cityList button{display:grid;grid-template-columns:minmax(0,1fr) 19% 31%;text-align:right;align-items:center;gap:4px;font-size:14px;padding:10px;width:100%;border:0;border-bottom:1px solid var(--border);border-radius:0}
+.directory strong:first-child,#cityList span:first-child{text-align:left}
+#cityList{position:relative;overflow:auto;max-height:calc(var(--map-height) + 56px)}
+#cityList button[aria-pressed=true]{background:var(--market);color:var(--card);font-weight:bold}
+#cityList button:focus-visible{outline-offset:-3px}
+@media(max-width:900px){
+ .atlas-grid{grid-template-columns:100%}
+ #cityList{max-height:275px}
+ #atlas{--map-height:clamp(230px,60vw,390px)}
+}
+@media(max-width:480px){
+ .map-tools button{padding:6px 9px;font-size:13px}
+ .directory>div:first-child,#cityList button{font-size:13px;padding:9px 4px;min-height:44px}
+}
+.directory strong{font:inherit;font-weight:700}
+#mapTip{position:absolute;pointer-events:none;width:max-content;max-width:min(210px,95%);background:var(--ink);color:var(--bg);border-radius:7px;padding:8px 12px;font-size:13px;text-align:center;box-shadow:0 3px 10px #10252d25}
