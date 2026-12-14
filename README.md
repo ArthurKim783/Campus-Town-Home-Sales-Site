@@ -1,23 +1,11 @@
-# Home prices in college towns
+# Market Atlas | College-town home sales
 
-This site compares median home sale prices across 18 U.S. college towns for people interested in housing costs near a university campus.
+[Open Market Atlas](https://arthurkim783.github.io/Campus-Town-Home-Sales-Site/)
 
-## Live site
+Compare 35,442 recorded sales across 18 cities and 11 campus areas. The first six questions examine prices, rankings, changes over time, contract speed and taxes. The next four let buyers change bedrooms, prices, city, year and campus. Explore filters the city map and sortable results separately.
 
-https://arthurkim783.github.io/Campus-Town-Home-Sales-Site/
+Built with ChatGPT Codex using HTML, CSS and browser JavaScript. No server-side application or package installation is required. GitHub Pages serves the root via the included Actions workflow.
 
-## Data notes
+The browser decompresses a row-level projection of the original CSV and computes the answers on load. Run `python scripts/build.py` to regenerate sales.js and `python scripts/check.py` to check the default results independently against SQLite. The map script uses PublicaMundi state boundaries and median city coordinates. DM Sans is supplied under the SIL Open Font License.
 
-The page reads `data/college_town_home_sales.csv` and groups completed sales by city and state. It excludes 40 sales priced below $10,000, leaving 35,402 sales across 18 cities. The chart and table show each city's median `sale_price`, rounded to the nearest whole U.S. dollar; half-dollar medians round up. No other sale rows are excluded. The cutoff addresses the implausible low prices described in the data description sheet; all values are as reported by the collection source.
-
-## Tools we used
-
-OpenAI Codex assisted with the data analysis and page implementation. The site uses plain HTML, CSS and JavaScript, with no external libraries. GitHub Pages hosts the site.
-
-## Citation
-
-College-town home sales dataset, version 1.0 (2026). University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026.
-
-## Who did what
-
-Arthur Kim chose the question, reviewed the work and confirmed the live page. Codex read the project instructions and data description sheet, calculated the city medians from the CSV, and implemented the chart and table.
+[Dataset documentation](docs/data_description_sheet.md) · University of Illinois-Deloitte Foundation Center for Business Emerging Technologies, March 2026.

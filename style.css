@@ -42,3 +42,11 @@ table{border-collapse:collapse;width:100%;margin:16px 0;text-align:right}td,th{p
  .row,.more{grid-template-columns:1fr auto;gap:5px;font-size:13px}.track{grid-column:1/-1;grid-row:2}.more span:last-child{grid-column:1/-1}i{height:8px}
  .slope{font-size:clamp(9px,2.8vw,13px)}.hist em{writing-mode:vertical-rl}.pair h3{font-size:22px}td,th,th button{font-size:12px;padding:5px}label,input,select{width:100%}
 }
+#insights p,#methods p{line-height:1.8}
+#insights table{max-width:720px;background:var(--card);margin:24px 0}
+#insights tr:last-child{color:var(--accent);font-weight:700}
+#insights h3{margin-top:38px}
+.slope .changed{color:var(--accent);font-weight:700}
+#q3 .slope div div{height:30px;white-space:nowrap}
+@media(max-width:390px){.slope{font-size:2.65vw}.pair figure{padding:8px}.pair h3{font-size:20px}}
+@media(min-width:850px){#hero{padding:70px 0}section{padding:72px 0}.answer{margin-bottom:32px}}
