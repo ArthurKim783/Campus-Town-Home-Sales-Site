@@ -22,7 +22,7 @@ function section(id,title,controls=''){
 function show(i,answer,plot){$('q'+i+'body').innerHTML='<p class="answer">'+answer+'</p>'+plot}
 async function start(){
  const stream=new Blob([Uint8Array.from(atob(packed),c=>c.charCodeAt())]).stream().pipeThrough(new DecompressionStream('gzip'))
- const all=(await new Response(stream).json()).map(([c,s,u,p,b,date,l,t,tax,m,h,lat,lon])=>({city:c+', '+s,u,price:+p,b:+b,y:date.slice(0,4),month:+date.slice(5,7),dom:l&&t?(Date.parse(t)-Date.parse(l))/86400000:null,tax:+tax,m:+m,h:h===''?'Unknown':+h?'Yes':'No',lat:+lat,lon:+lon}))
+ const all=(await new Response(stream).json()).map(([c,s,u,p,b,date,l,t,tax,m,h,lat,lon])=>({city:c+', '+s,u,price:+p,b:+b,date,y:date.slice(0,4),month:+date.slice(5,7),dom:l&&t?(Date.parse(t)-Date.parse(l))/86400000:null,tax:+tax,m:+m,h:h===''?'Unknown':+h?'Yes':'No',lat:+lat,lon:+lon}))
  const valid=all.filter(r=>r.price>=10000&&r.price<=5000000),cities=unique(values(all,'city')),campuses=unique(values(all,'u')),years=unique(values(all,'y').filter(Boolean))
  $('intro').textContent=num(all.length)+' sales across '+cities.length+' cities and '+campuses.length+' campus areas. Compare prices, time to contract and the cost of living near campus.'
  const city=(a,f)=>groups(cities,a,'city',f),camp=(a,f)=>groups(campuses,a,'u',f)
@@ -297,7 +297,13 @@ async function start(){
      update()
    }
  })
- section('q9','When did the most sales close?',control('town','City',cities,'Champaign, IL')+control('year','Sale year',years,2025))
+ section('q9','When did the most sales close?',
+   control('town','City',cities,'Champaign, IL')+
+   '<div hidden>'+control('year','Sale year',years,2025)+'</div>'+
+   `<div role="group" aria-label="Sale year" class="sale-years">${years.map(y=>`<button type="button" value="${y}">${y}</button>`).join('')}</div>
+    <p id="coverage" role="status"></p>`)
+ const yearButtons = document.querySelectorAll('.sale-years button')
+ yearButtons.forEach(b=>b.onclick=()=>{ $('year').value=b.value; update() })
  section('q10','How close to campus can buyers live?',control('uni','Campus',campuses,'University of Illinois Urbana-Champaign')+control('budget','Maximum ($)',null,400000)+control('rooms','Minimum bedrooms',null,3))
  const empty='No matching sales. Try a wider selection.'
  function bedroomPrices() {
@@ -395,13 +401,55 @@ async function start(){
      <p class="timing-note">Only sales with both listing and contract dates count. Zero days means a same-day contract.</p>
    </figure>`)
  }
+ const dates = all.map(r=>r.date).filter(Boolean).sort()
+ const first = dates[0], last = dates.at(-1)
+ const months = 'January February March April May June July August September October November December'.split(' ')
+ function monthlySales(){
+   const town = val('town'), year = val('year')
+   yearButtons.forEach(b=>b.setAttribute('aria-pressed',String(b.value===year)))
+   const start = first.startsWith(year) ? first : year+'-01-01'
+   const end = last.startsWith(year) ? last : year+'-12-31'
+   const partial = !start.endsWith('01-01') || !end.endsWith('12-31')
+   const label = d=>months[+d.slice(5,7)-1]+' '+Number(d.slice(8))
+   $('coverage').textContent = partial
+     ? 'Partial year · '+label(start)+' through '+label(end)+', '+year+'. March is incomplete. A dash marks months outside the dataset.'
+     : 'Full year · January through December '+year
+   const sales = all.filter(r=>r.city===town && r.y===year)
+   const counts = months.map((name,i)=>{
+     const month = i+1
+     const covered = month>=+start.slice(5,7) && month<=+end.slice(5,7)
+     return {name,v:covered ? sales.filter(r=>r.month===month).length : null}
+   })
+   const values = counts.map(x=>x.v).filter(v=>v!==null)
+   const high = Math.max(...values), low = Math.min(...values)
+   const names = n=>counts.filter(x=>x.v===n).map(x=>x.name)
+   const peaks = names(high), lows = names(low)
+   const list = a=>new Intl.ListFormat('en-US').format(a)
+   const each = peaks.length>1
+   const share = (100*high/sales.length).toFixed(1)+'%'
+   const units = n=>n===1?'1 sale':num(n)+' sales'
+   let answer = town+' recorded '+num(sales.length)+' home sales '+(partial?'during the covered portion of ':'in ')+year+'. '
+   answer += list(peaks)+(each?' tied for the lead with ':' led with ')+units(high)+(each?' each':'')+', accounting for '+share+' of the recorded total'+(each?' per month':'')+'.'
+   if(!partial && high>low) answer += ' That was '+units(high-low)+' more than '+list(lows)+', which recorded '+units(low)+(lows.length>1?' each':'')+'.'
+   show(9,answer,`<dl class="price-summary">
+     <div><dt>Total sales</dt><dd>${num(sales.length)}</dd></div>
+     <div><dt>Peak month${each?'s':''}</dt><dd>${each?peaks.map(m=>m.slice(0,3)).join(', '):peaks[0]}</dd></div>
+     <div><dt>Peak share${each?' per month':''}</dt><dd>${share}</dd></div>
+   </dl>
+   <figure>
+     <figcaption>Home sales by month · ${town} · ${year}</figcaption>
+     <div class="monthly">${counts.map(({name,v})=>`
+       <div class="${v===high?'peak':''}">
+         <b>${v??'—'}</b><i style="height:${100*v/high}%"></i>
+         <span title="${name}">${name.slice(0,3)}</span>
+       </div>`).join('')}</div>
+     <p class="timing-note">Teal marks the busiest ${each?'months':'month'}. Counts include all sale prices and use the closing date.</p>
+   </figure>`)
+ }
  function scenarios(){
  bedroomPrices()
  contractTimes()
- const months='January February March April May June July August September October November December'.split(' ')
- const counts=months.map((name,i)=>({name,v:all.filter(r=>r.city===val('town')&&r.y===val('year')&&r.month===i+1).length}))
- const peak=sort([...counts])
- show(9,peak[0].v?winners(peak)+' led with '+num(peak[0].v)+' sales in '+val('town')+' in '+val('year')+'.':empty,chart(counts,'Closed sales by month · all prices',num,'',null,winners(peak)))
+ monthlySales()
  let a=valid.filter(r=>r.u===val('uni')&&r.b>=n('rooms')&&r.price<=n('budget')),m=med(a,'m')
  show(10,a.length?'The median distance is '+Number(m.toFixed(3))+' miles across '+num(a.length)+' qualifying sales.':empty,a.length?'<figure><figcaption>Distance to campus (miles) · '+num(a.length)+' sales · median '+Number(m.toFixed(3))+' mi</figcaption><div class="hist">'+Array.from({length:16},(_,i)=>a.filter(r=>Math.floor(r.m)===i).length).map((v,i,b)=>'<div><em>'+v+'</em><i style="height:'+130*v/Math.max(...b)+'px"></i>'+i+'</div>').join('')+'</div>Lower edge of each one-mile interval</figure>':'')
  }
