@@ -511,38 +511,128 @@ async function start(){
      <p class="timing-note">Each bar includes its lower limit and excludes its upper limit. A home exactly 2 miles away falls in the 2–3 mile bar and counts toward the two-mile share.</p>
    </figure>`)
  }
- section('explore','Explore the market',control('place','City',['All cities',...cities],'All cities')+control('when','Year',['All years',...years],'All years')+control('bed','Bedrooms',['Any',...beds],'Any')+control('base','Basement',['Any','Yes','No','Unknown'],'Any')+range('f',10000,5000000)+'<div>'+control('near','Minimum miles',null,0,'max="15.1"')+control('far','Maximum miles',null,15.1,'max="15.1"')+'</div><div class="sliders">'+['near','far'].map(k=>'<input aria-label="'+k+' distance" type="range" min="0" max="15.1" step=".1" id="'+k+'Slider">').join('')+'</div><button id="reset">Reset explorer</button> <button id="share">Copy filter link</button>')
+ const defaults={place:'All cities',when:'All years',bed:'Any',base:'Any',fa:10000,fz:5000000,near:0,far:15.1}
+ const distanceControl=(id,label)=>`<div>${control(id,label,null,defaults[id])}
+   <input aria-label="${label} slider" type="range" min="0" max="15.1" step="any" id="${id}Slider"></div>`
+ section('explore','Explore the market',`
+   <p>Compare home sales across college towns. These filters apply only to the explorer.</p>
+   <div class="market-panel">
+    <fieldset><legend>Location and timing</legend>
+      ${control('place','City',[defaults.place,...cities],defaults.place)}
+      ${control('when','Sale year',[defaults.when,...years],defaults.when)}
+    </fieldset>
+    <fieldset><legend>Home features</legend>
+      ${control('bed','Exact bedrooms',['Any',...beds],'Any')}
+      ${control('base','Basement',['Any','Yes','No','Unknown'],'Any')}
+    </fieldset>
+    <fieldset><legend>Sale price</legend>${range('f',defaults.fa,defaults.fz)}
+      <div id="priceHelp">From $10,000 to $5,000,000, inclusive.</div>
+    </fieldset>
+    <fieldset><legend>Distance to campus</legend>
+      ${distanceControl('near','Minimum miles')}${distanceControl('far','Maximum miles')}
+      <div id="mileHelp">From 0 to 15.1 straight-line miles, inclusive.</div>
+    </fieldset>
+    <div class="market-actions"><button id="reset">Reset explorer</button><button id="share">Copy filter link</button></div>
+   </div>
+   <div id="activeFilters"></div>
+   <p class="answer" id="marketStatus" role="status"></p>
+   <div id="marketMetrics"></div>`)
+ const bounds=[['fa','fz','priceHelp','price'],['near','far','mileHelp','distance']]
+ for(const [lo,hi,help] of bounds){
+   for(const id of [lo,hi]){
+     Object.assign($(id),{min:defaults[lo],max:defaults[hi],required:true})
+     $(id).setAttribute('aria-describedby',help+' marketStatus')
+   }
+ }
+ function checkFilters(){
+   const errors=[]
+   for(const [lo,hi,help,label] of bounds){
+     const invalid=[lo,hi].filter(id=>!$(id).validity.valid)
+     const reversed=!invalid.length && n(lo)>n(hi)
+     for(const id of [lo,hi]) $(id).setAttribute('aria-invalid',String(reversed||invalid.includes(id)))
+     if(invalid.length) errors.push('Enter both '+label+' limits. '+$(help).textContent)
+     if(reversed) errors.push('Minimum '+label+' cannot exceed maximum '+label+'.')
+   }
+   const tags=$('activeFilters')
+   tags.replaceChildren()
+   const labels={place:val('place'),when:val('when'),bed:val('bed')+(n('bed')===1?' bedroom':' bedrooms'),base:'Basement · '+val('base'),
+     fa:'From $'+num(n('fa')),fz:'Up to $'+num(n('fz')),near:'From '+val('near')+' mi',far:'Up to '+val('far')+' mi'}
+   for(const [id,label] of Object.entries(labels)){
+     if(val(id)===String(defaults[id]) || !$(id).validity.valid) continue
+     const button=document.createElement('button')
+     button.textContent=label+' ×'
+     button.setAttribute('aria-label','Remove '+label)
+     button.onclick=()=>{ $(id).value=defaults[id];update({target:$(id)});$(id).focus({preventScroll:true}) }
+     tags.append(button)
+   }
+   $('share').disabled=!!errors.length
+   $('marketStatus').textContent=errors.join(' ')
+   $('marketMetrics').replaceChildren()
+   return !errors.length
+ }
+ function marketSummary(sales){
+   const count=sales.length
+   if(!count){
+     $('marketStatus').textContent='No sales match these filters. Remove a filter or widen the price or distance range.'
+     return
+   }
+   const price=usd(med(sales)), timing=med(sales,'dom')
+   const dated=sales.filter(r=>r.dom!==null).length
+   $('marketStatus').textContent=`Showing ${num(count)} qualifying ${count===1?'sale':'sales'} with a median sale price of ${price}.`
+   $('marketMetrics').innerHTML=`<dl class="price-summary">
+     <div><dt>Qualifying sales</dt><dd>${num(count)}</dd></div>
+     <div><dt>Median sale price</dt><dd>${price}</dd></div>
+     <div><dt>Median days on market</dt><dd>${timing===null?'—':timing===1?'1 day':days(timing)}</dd></div>
+     <div><dt>Median campus distance</dt><dd>${num(med(sales,'m'))} mi</dd></div>
+   </dl><p class="timing-note">${dated?'Days on market uses '+num(dated)+(dated===1?' sale':' sales')+' with both listing and contract dates.':'No matching sales have both listing and contract dates.'}</p>`
+ }
  section('compare','Compare two cities',control('left','First city',cities,'Champaign, IL')+control('right','Second city',cities,'Urbana, IL'))
  function compare(){
  $('comparebody').innerHTML='<p>All valid prices, independent of explorer filters.</p><div class="pair">'+['left','right'].map(k=>{let r=prices.find(x=>x.name===val(k));return '<figure>'+r.name+'<h3>'+usd(r.v)+'</h3>Median price<br>'+num(r.n)+' sales</figure>'}).join('')+'</div>'
  }
  let key='n',direction=-1
  function explore(){
+ if(!checkFilters()){
+   $('explorebody').replaceChildren()
+   return
+ }
  let a=valid.filter(r=>(val('place')==='All cities'||r.city===val('place'))&&(val('when')==='All years'||r.y===val('when'))&&(val('bed')==='Any'||r.b===n('bed'))&&(val('base')==='Any'||r.h===val('base'))&&r.price>=n('fa')&&r.price<=n('fz')&&r.m>=n('near')&&r.m<=n('far'))
  const rows=city(a,b=>med(b)).filter(x=>x.n).sort((x,y)=>direction*(key==='name'?x.name.localeCompare(y.name):x[key]-y[key]))
- $('explorebody').innerHTML='<h3 aria-live="polite">'+(a.length?num(a.length)+' sales · '+usd(med(a))+' median':empty)+'</h3><figure><figcaption>City map · select a point to filter, select again to clear</figcaption>'+map+'<div id="pins"></div></figure>'+(a.length?chart(rows,'Median price · USD',usd)+'<table><thead><tr>'+Object.entries({name:'City',n:'Sales',v:'Median'}).map(([k,t])=>'<th><button data-key="'+k+'">'+t+(key===k?direction===1?' ↑':' ↓':' ↕')+'</button></th>').join('')+'</tr></thead><tbody>'+rows.map(x=>'<tr><td>'+x.name+'</td><td>'+num(x.n)+'</td><td>'+usd(x.v)+'</td></tr>').join('')+'</tbody></table>':'')
+ marketSummary(a)
+ $('explorebody').innerHTML='<figure><figcaption>City map · select a point to filter, select again to clear</figcaption>'+map+'<div id="pins"></div></figure>'+(a.length?chart(rows,'Median price · USD',usd)+'<table><thead><tr>'+Object.entries({name:'City',n:'Sales',v:'Median'}).map(([k,t])=>'<th><button data-key="'+k+'">'+t+(key===k?direction===1?' ↑':' ↓':' ↕')+'</button></th>').join('')+'</tr></thead><tbody>'+rows.map(x=>'<tr><td>'+x.name+'</td><td>'+num(x.n)+'</td><td>'+usd(x.v)+'</td></tr>').join('')+'</tbody></table>':'')
  document.querySelectorAll('[data-key]').forEach(b=>b.onclick=()=>{direction=b.dataset.key===key?-direction:1;key=b.dataset.key;explore()})
  cities.forEach((name,i)=>{
  let p=$('pin'+i),active=val('place')===name
  p.classList.toggle('selected',active)
- let choose=()=>{$('place').value=active?'All cities':name;update()}
+ let choose=()=>{$('place').value=active?'All cities':name;update({target:$('place')})}
  p.onclick=choose;p.onkeydown=e=>{if(e.key==='Enter')choose()}
  let b=document.createElement('button');b.textContent=(i+1)+' '+name;b.onclick=choose;b.classList.toggle('selected',active);$('pins').append(b)
  })
  }
+ // Native step=any preserves typed decimals. Arrow keys move by one dataset increment.
+ for(const id of ['nearSlider','farSlider']){
+   $(id).onkeydown=e=>{
+     const delta={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1}[e.key]
+     if(!delta) return
+     e.preventDefault()
+     $(id).value=(n(id)+delta/10).toFixed(4)
+     update(e)
+   }
+ }
  function update(e){
  let id=e?.target.id||''
  for(let k of ['near','far']){
- if(id===k+'Slider')$(k).value=val(id)
+ if(id===k+'Slider')$(k).value=Math.round(n(id)*10)/10
  $(k+'Slider').value=val(k)
  }
  const q=new URLSearchParams()
  document.querySelectorAll('select,input[type=number]').forEach(el=>q.set(el.id,el.value))
  try{history.replaceState(null,'','?'+q+location.hash)}catch{}
- scenarios();explore();compare()
+ if(!e || !e.target.closest('#explore')){scenarios();compare()}
+ explore()
  }
  document.addEventListener('input',update)
- $('reset').onclick=()=>{Object.entries({place:'All cities',when:'All years',bed:'Any',base:'Any',fa:10000,fz:5000000,near:0,far:15.1}).forEach(([k,v])=>$(k).value=v);update()}
+ $('reset').onclick=()=>{Object.entries(defaults).forEach(([k,v])=>$(k).value=v);update({target:$('reset')})}
  $('share').onclick=async()=>{try{await navigator.clipboard.writeText(location.href);$('share').textContent='Copied';setTimeout(()=>$('share').textContent='Copy filter link',1800)}catch{prompt('Copy this link',location.href)}}
  update()
  const real=med(complete,'dom'),wrong=median(valid.map(r=>r.dom??0))

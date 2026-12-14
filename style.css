@@ -273,3 +273,35 @@ table{border-collapse:collapse;width:100%;margin:16px 0;text-align:right}td,th{p
  #q10 figure:has(.distance-chart) figcaption:after {content:" · Dashed line shows median";color:var(--median)}
  #q10 .price-summary dd {font-size:18px}
 }
+
+.market-panel{display:grid;grid-template-columns:1fr 1fr;gap:24px 36px;background:var(--card);padding:clamp(14px,3vw,32px);border:1px solid var(--border);border-radius:14px}
+.market-panel fieldset{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;min-width:0;border:none;margin:0;padding:0}
+.market-panel legend{font-weight:700;padding:0;margin-bottom:10px}
+.market-panel label,.market-panel input,.market-panel select{width:100%;min-width:0}
+.market-panel label{margin:0}
+.market-panel input[type=range]{accent-color:var(--market);padding:0;margin:10px 0 0}
+.market-panel [aria-invalid=true]{border-color:var(--accent)}
+.market-panel [id$=Help],.market-actions{grid-column:1/-1;font-size:14px}
+.market-actions,#activeFilters{display:flex;flex-wrap:wrap;gap:8px}
+.market-actions{border-top:1px solid var(--border);padding-top:18px}
+#explore{--market:#126e69}
+.dark #explore{--market:#7edace}
+#share{background:var(--market);color:var(--card)}
+#share:disabled{opacity:.55}
+#activeFilters:not(:empty){margin-top:18px}
+#activeFilters button{border-radius:22px;background:var(--wash);color:var(--market);font-size:14px;padding:7px 12px}
+#activeFilters button:hover{border-color:var(--market)}
+#marketMetrics dl{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:10px}
+#marketMetrics dd{font-size:clamp(22px,2.5vw,32px)}
+#marketMetrics dl div:first-child dd{color:var(--market)}
+@media(max-width:950px){
+ .market-panel{grid-template-columns:1fr}
+ #marketMetrics dl{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #marketMetrics dl div{flex-direction:column;align-items:start}
+}
+@media(max-width:540px){
+ #marketMetrics dl{grid-template-columns:1fr}
+ #marketMetrics dl div{flex-direction:row;align-items:center}
+ #marketMetrics dd{font-size:18px;white-space:nowrap}
+ .market-panel fieldset:first-child{grid-template-columns:1fr}
+}
